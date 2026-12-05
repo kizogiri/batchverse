@@ -108,6 +108,7 @@ export function Classroom3DView({
   const [dockOpen, setDockOpen] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
   const [hovered, setHovered] = useState<HoverTargetInfo>(null);
+  const [webglError, setWebglError] = useState(false);
 
   // Keep latest callbacks in ref so Three.js instance never needs to be torn down on state updates
   const latestPropsRef = useRef({
@@ -139,54 +140,69 @@ export function Classroom3DView({
     const container = mountRef.current;
     if (!container) return;
 
-    const controller = new Classroom3DScene(
-      container,
-      {
-        onSelectSeat: (seatId) => {
-          const cur = latestPropsRef.current;
-          const seat = cur.classroom.seats.find((s) => s.id === seatId);
-          if (!seat) return;
+    let controller: Classroom3DScene | null = null;
+    let canvasEl: HTMLCanvasElement | null = null;
+    const handleContextLost = (e: Event) => {
+      e.preventDefault();
+      setWebglError(true);
+    };
 
-          if (cur.movingSeatId) {
-            if (!seat.occupant) {
-              cur.onMoveSeat(cur.movingSeatId, seat.id);
-            } else {
-              cur.onSelectOccupiedSeat(seat.id);
+    try {
+      controller = new Classroom3DScene(
+        container,
+        {
+          onSelectSeat: (seatId) => {
+            const cur = latestPropsRef.current;
+            const seat = cur.classroom.seats.find((s) => s.id === seatId);
+            if (!seat) return;
+
+            if (cur.movingSeatId) {
+              if (!seat.occupant) {
+                cur.onMoveSeat(cur.movingSeatId, seat.id);
+              } else {
+                cur.onSelectOccupiedSeat(seat.id);
+              }
+              return;
             }
-            return;
-          }
 
-          if (seat.occupant) {
-            cur.onSelectOccupiedSeat(seat.id);
-          } else if (!cur.isLocked || cur.isAdminMode) {
-            cur.onClaimEmptySeat(seat.id);
-          }
+            if (seat.occupant) {
+              cur.onSelectOccupiedSeat(seat.id);
+            } else if (!cur.isLocked || cur.isAdminMode) {
+              cur.onClaimEmptySeat(seat.id);
+            }
+          },
+          onSelectTeacher: (teacherId) => {
+            latestPropsRef.current.onSelectTeacher(teacherId);
+          },
+          onClickChalkboard: () => {
+            if (latestPropsRef.current.isAdminMode) {
+              latestPropsRef.current.onEditChalkboard();
+            }
+          },
+          onHoverChange: (info) => {
+            setHovered(info);
+          },
         },
-        onSelectTeacher: (teacherId) => {
-          latestPropsRef.current.onSelectTeacher(teacherId);
+        {
+          classroom,
+          searchQuery,
+          movingSeatId,
+          canModifySeat,
         },
-        onClickChalkboard: () => {
-          if (latestPropsRef.current.isAdminMode) {
-            latestPropsRef.current.onEditChalkboard();
-          }
-        },
-        onHoverChange: (info) => {
-          setHovered(info);
-        },
-      },
-      {
-        classroom,
-        searchQuery,
-        movingSeatId,
-        canModifySeat,
-      },
-      isRotatedLandscape
-    );
+        isRotatedLandscape
+      );
 
-    sceneRef.current = controller;
+      sceneRef.current = controller;
+      canvasEl = container.querySelector('canvas');
+      canvasEl?.addEventListener('webglcontextlost', handleContextLost, false);
+    } catch (err) {
+      console.error('3D classroom WebGL initialization failed:', err);
+      setWebglError(true);
+    }
 
     return () => {
-      controller.dispose();
+      canvasEl?.removeEventListener('webglcontextlost', handleContextLost, false);
+      controller?.dispose();
       sceneRef.current = null;
     };
     // Intentionally mount WebGL renderer once; live data updates flow through syncClassroomData below
@@ -245,6 +261,37 @@ export function Classroom3DView({
     <div className="fixed inset-0 w-full h-full overflow-hidden select-none bg-[#CFE2F3]">
       {/* Isolated Full-Bleed WebGL Canvas Mount */}
       <div ref={mountRef} className="absolute inset-0 w-full h-full" />
+
+      {/* Graceful WebGL Fallback when 3D graphics are unavailable */}
+      {webglError && (
+        <div className="absolute inset-0 z-30 bg-[#F8F7F4] flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-white rounded-2xl border border-stone-200 shadow-lg p-6 text-center space-y-4">
+            <div className="w-11 h-11 rounded-xl bg-[#1E3A2F] text-amber-50 flex items-center justify-center mx-auto">
+              <LayoutGrid className="w-5 h-5" />
+            </div>
+            <div className="space-y-1.5">
+              <h2
+                className="text-lg font-semibold text-stone-900"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                3D View Unavailable on This Device
+              </h2>
+              <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                WebGL graphics could not start in this browser. Switch to the interactive 2D
+                Classroom Grid for the full experience.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onSwitchTo2D}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold bg-[#1E3A2F] hover:bg-[#162C23] text-amber-50 rounded-xl cursor-pointer transition-colors"
+            >
+              <LayoutGrid className="w-4 h-4 text-amber-200" />
+              <span>Open 2D Classroom</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Top HUD Bar: Left School Card + Right Utility Actions in one flex row so they NEVER overlap */}
       <div
@@ -611,3 +658,5 @@ export function Classroom3DView({
     </div>
   );
 }
+
+export default Classroom3DView;

@@ -9,7 +9,7 @@ interface EditChalkboardModalProps {
   gradeLabel: string;
   chalkboard: ChalkboardConfig;
   onClose: () => void;
-  onSave: (config: ChalkboardConfig) => void;
+  onSave: (config: ChalkboardConfig) => Promise<void> | void;
 }
 
 export function EditChalkboardModal({
@@ -21,15 +21,27 @@ export function EditChalkboardModal({
   const [title, setTitle] = useState(chalkboard.title);
   const [year, setYear] = useState(chalkboard.year);
   const [announcement, setAnnouncement] = useState(chalkboard.announcement);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
-    onSave({
-      title: title.trim(),
-      year: year.trim(),
-      announcement: announcement.trim(),
-    });
+    if (!title.trim() || saving) return;
+    setSaveError('');
+    setSaving(true);
+    try {
+      await onSave({
+        title: title.trim(),
+        year: year.trim(),
+        announcement: announcement.trim(),
+      });
+    } catch (err) {
+      setSaveError(
+        err instanceof Error ? err.message : 'Could not update chalkboard. Please try again.'
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -74,6 +86,7 @@ export function EditChalkboardModal({
               <input
                 type="text"
                 required
+                maxLength={80}
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
                 className="w-full px-3 py-2 text-xs @md:text-sm border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E3A2F]/30 focus:border-[#1E3A2F]"
@@ -86,6 +99,7 @@ export function EditChalkboardModal({
               <input
                 type="text"
                 required
+                maxLength={120}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 className="w-full px-3 py-2 text-xs @md:text-sm border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E3A2F]/30 focus:border-[#1E3A2F]"
@@ -99,25 +113,30 @@ export function EditChalkboardModal({
             <textarea
               rows={2}
               required
+              maxLength={300}
               value={announcement}
               onChange={(e) => setAnnouncement(e.target.value)}
               className="w-full px-3 py-2 text-xs @md:text-sm border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E3A2F]/30 focus:border-[#1E3A2F]"
             />
           </div>
 
+          {saveError && <p className="text-xs font-medium text-rose-600">{saveError}</p>}
+
           <div className="pt-1 flex items-center justify-end gap-2.5">
             <button
               type="button"
+              disabled={saving}
               onClick={onClose}
-              className="px-4 py-2 text-xs @md:text-sm font-medium text-stone-700 hover:bg-stone-100 rounded-lg cursor-pointer"
+              className="px-4 py-2 text-xs @md:text-sm font-medium text-stone-700 hover:bg-stone-100 disabled:opacity-50 rounded-lg cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-xs @md:text-sm font-semibold bg-[#1E3A2F] hover:bg-[#162C23] text-amber-50 rounded-lg cursor-pointer"
+              disabled={saving}
+              className="px-4 py-2 text-xs @md:text-sm font-semibold bg-[#1E3A2F] hover:bg-[#162C23] disabled:opacity-60 text-amber-50 rounded-lg cursor-pointer"
             >
-              Update Chalkboard
+              {saving ? 'Updating...' : 'Update Chalkboard'}
             </button>
           </div>
         </form>
@@ -130,7 +149,10 @@ interface TeacherFormModalProps {
   gradeLabel: string;
   teacher: TeacherProfile | null;
   onClose: () => void;
-  onSave: (teacher: Omit<TeacherProfile, 'id' | 'appreciationNotes'>, existingId?: string) => void;
+  onSave: (
+    teacher: Omit<TeacherProfile, 'id' | 'appreciationNotes'>,
+    existingId?: string
+  ) => Promise<void> | void;
 }
 
 export function TeacherFormModal({
@@ -145,6 +167,8 @@ export function TeacherFormModal({
   const [tributeNote, setTributeNote] = useState(teacher?.tributeNote ?? '');
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(teacher?.photoUrl);
   const [uploadError, setUploadError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   const selectedPreset = getPresetAvatar(photoUrl);
 
@@ -168,19 +192,29 @@ export function TeacherFormModal({
     }
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !subject.trim() || !tributeNote.trim()) return;
-    onSave(
-      {
-        name: name.trim(),
-        subject: subject.trim(),
-        yearsTaught: yearsTaught.trim() || 'Faculty',
-        photoUrl,
-        tributeNote: tributeNote.trim(),
-      },
-      teacher?.id
-    );
+    if (!name.trim() || !subject.trim() || !tributeNote.trim() || saving) return;
+    setSaveError('');
+    setSaving(true);
+    try {
+      await onSave(
+        {
+          name: name.trim(),
+          subject: subject.trim(),
+          yearsTaught: yearsTaught.trim() || 'Faculty',
+          photoUrl,
+          tributeNote: tributeNote.trim(),
+        },
+        teacher?.id
+      );
+    } catch (err) {
+      setSaveError(
+        err instanceof Error ? err.message : 'Could not save teacher profile. Please try again.'
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -349,6 +383,7 @@ export function TeacherFormModal({
               <input
                 type="text"
                 required
+                maxLength={80}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g., Prof. Ramesh Sharma"
@@ -363,6 +398,7 @@ export function TeacherFormModal({
               <input
                 type="text"
                 required
+                maxLength={80}
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="e.g., Mathematics"
@@ -376,6 +412,7 @@ export function TeacherFormModal({
               </label>
               <input
                 type="text"
+                maxLength={40}
                 value={yearsTaught}
                 onChange={(e) => setYearsTaught(e.target.value)}
                 placeholder="e.g., 2006 – 2020"
@@ -391,28 +428,33 @@ export function TeacherFormModal({
             <textarea
               rows={2}
               required
+              maxLength={400}
               value={tributeNote}
               onChange={(e) => setTributeNote(e.target.value)}
               placeholder="Write a memorable note or favorite quote from class..."
               className="w-full px-3 py-1.5 text-xs @md:text-sm border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E3A2F]/30 focus:border-[#1E3A2F]"
             />
           </div>
+
+          {saveError && <p className="text-xs font-medium text-rose-600">{saveError}</p>}
         </form>
 
         <div className="shrink-0 px-5 py-2.5 bg-stone-50 border-t border-stone-200 flex items-center justify-end gap-2.5">
           <button
             type="button"
+            disabled={saving}
             onClick={onClose}
-            className="px-4 py-1.5 text-xs @md:text-sm font-medium text-stone-700 hover:bg-stone-200/70 rounded-lg cursor-pointer"
+            className="px-4 py-1.5 text-xs @md:text-sm font-medium text-stone-700 hover:bg-stone-200/70 disabled:opacity-50 rounded-lg cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             form="teacher-form"
-            className="px-4 py-1.5 text-xs @md:text-sm font-semibold bg-[#1E3A2F] hover:bg-[#162C23] text-amber-50 rounded-lg cursor-pointer"
+            disabled={saving}
+            className="px-4 py-1.5 text-xs @md:text-sm font-semibold bg-[#1E3A2F] hover:bg-[#162C23] disabled:opacity-60 text-amber-50 rounded-lg cursor-pointer"
           >
-            {teacher ? 'Save Teacher' : 'Add to Podium'}
+            {saving ? 'Saving...' : teacher ? 'Save Teacher' : 'Add to Podium'}
           </button>
         </div>
       </div>

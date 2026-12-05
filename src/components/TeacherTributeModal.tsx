@@ -38,6 +38,7 @@ export function TeacherTributeModal({
   onDeleteTeacher,
 }: TeacherTributeModalProps) {
   const [deletingNoteId, setDeletingNoteId] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const handleRemoveNote = async (noteId: string) => {
     setDeletingNoteId(noteId);
@@ -196,18 +197,38 @@ export function TeacherTributeModal({
             </div>
 
             {isAdminMode && (
-              <div className="pt-3 border-t border-stone-200 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onDeleteTeacher(teacher.id);
-                    onClose();
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Remove
-                </button>
+              <div className="pt-3 border-t border-stone-200 flex flex-wrap items-center justify-between gap-2">
+                {confirmDelete ? (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs text-rose-700 font-medium">Remove teacher?</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onDeleteTeacher(teacher.id);
+                        onClose();
+                      }}
+                      className="px-2.5 py-1 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-lg cursor-pointer"
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(false)}
+                      className="px-2.5 py-1 text-xs text-stone-600 hover:bg-stone-100 rounded-lg cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Remove
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {

@@ -3,6 +3,7 @@ import {
   collection,
   doc,
   getDoc,
+  limit,
   onSnapshot,
   query,
   serverTimestamp,
@@ -14,6 +15,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db, googleProvider } from '@/src/firebase';
 import { handleFirestoreError, OperationType } from '@/src/services/firestoreErrors';
+import { normalizeExternalUrl, sanitizePhotoUrl } from '@/src/utils/imageHelpers';
 import {
   ChalkboardConfig,
   DeskGraffitiNote,
@@ -185,7 +187,7 @@ export function subscribeAdminGroups(
   onError: (err: Error) => void
 ): Unsubscribe {
   const path = 'groups';
-  const q = query(collection(db, 'groups'), where('adminUid', '==', adminUid));
+  const q = query(collection(db, 'groups'), where('adminUid', '==', adminUid), limit(50));
   return onSnapshot(
     q,
     (snapshot) => {
@@ -273,7 +275,11 @@ export function subscribeToGroupSeats(
   onError: (err: Error) => void
 ): Unsubscribe {
   const path = `groups/${groupId}/seats`;
-  const q = query(collection(db, 'groups', groupId, 'seats'), where('groupId', '==', groupId));
+  const q = query(
+    collection(db, 'groups', groupId, 'seats'),
+    where('groupId', '==', groupId),
+    limit(160)
+  );
   return onSnapshot(
     q,
     (snapshot) => {
@@ -321,7 +327,11 @@ export function subscribeToGroupTeachers(
   onError: (err: Error) => void
 ): Unsubscribe {
   const path = `groups/${groupId}/teachers`;
-  const q = query(collection(db, 'groups', groupId, 'teachers'), where('groupId', '==', groupId));
+  const q = query(
+    collection(db, 'groups', groupId, 'teachers'),
+    where('groupId', '==', groupId),
+    limit(50)
+  );
   return onSnapshot(
     q,
     (snapshot) => {
@@ -367,7 +377,8 @@ export function subscribeToSeatGraffiti(
   const q = query(
     collection(db, 'groups', groupId, 'seats', seatId, 'graffiti'),
     where('groupId', '==', groupId),
-    where('seatId', '==', seatId)
+    where('seatId', '==', seatId),
+    limit(100)
   );
   return onSnapshot(
     q,
@@ -410,7 +421,8 @@ export function subscribeToTeacherNotes(
   const q = query(
     collection(db, 'groups', groupId, 'teachers', teacherId, 'notes'),
     where('groupId', '==', groupId),
-    where('teacherId', '==', teacherId)
+    where('teacherId', '==', teacherId),
+    limit(100)
   );
   return onSnapshot(
     q,
@@ -450,16 +462,16 @@ function buildSanitizedSeatFields(profile: StudentProfile) {
   return {
     fullName: clampString(profile.fullName, 80),
     nickname: clampString(profile.nickname, 40),
-    photoUrl: clampString(profile.photoUrl, 118000),
+    photoUrl: sanitizePhotoUrl(profile.photoUrl, 118000),
     city: clampString(profile.city, 60),
     country: clampString(profile.country, 60),
     countryFlag: clampString(profile.countryFlag, 16),
     profession: clampString(profile.profession, 80),
     phone: clampString(profile.phone, 32),
     email: clampString(profile.email, 100),
-    facebookUrl: clampString(profile.facebookUrl, 200),
-    linkedinUrl: clampString(profile.linkedinUrl, 200),
-    instagramUrl: clampString(profile.instagramUrl, 200),
+    facebookUrl: clampString(normalizeExternalUrl(profile.facebookUrl ?? ''), 200),
+    linkedinUrl: clampString(normalizeExternalUrl(profile.linkedinUrl ?? ''), 200),
+    instagramUrl: clampString(normalizeExternalUrl(profile.instagramUrl ?? ''), 200),
     memoryQuote: clampString(profile.memoryQuote, 100),
   };
 }
@@ -936,12 +948,13 @@ export async function saveCloudTeacher(params: {
   const path = `groups/${groupId}/teachers/${teacherId}`;
 
   try {
+    const safePhotoUrl = sanitizePhotoUrl(teacherInput.photoUrl, 118000);
     if (existingId) {
       await updateDoc(doc(db, 'groups', groupId, 'teachers', teacherId), {
         name: clampString(teacherInput.name, 80),
         subject: clampString(teacherInput.subject, 80),
         yearsTaught: clampString(teacherInput.yearsTaught, 40),
-        photoUrl: clampString(teacherInput.photoUrl, 118000),
+        photoUrl: safePhotoUrl,
         tributeNote: clampString(teacherInput.tributeNote, 400),
         updatedAt: serverTimestamp(),
       });
@@ -953,7 +966,7 @@ export async function saveCloudTeacher(params: {
         name: clampString(teacherInput.name, 80),
         subject: clampString(teacherInput.subject, 80),
         yearsTaught: clampString(teacherInput.yearsTaught, 40),
-        photoUrl: clampString(teacherInput.photoUrl, 118000),
+        photoUrl: safePhotoUrl,
         tributeNote: clampString(teacherInput.tributeNote, 400),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),

@@ -26,7 +26,11 @@ import {
   StudentSeat,
   VerifiedAuthorIdentity,
 } from '@/src/types/classroom';
-import { formatWhatsAppUrl, normalizeExternalUrl } from '@/src/utils/imageHelpers';
+import {
+  formatWhatsAppUrl,
+  normalizeExternalUrl,
+  sanitizeEmailForMailto,
+} from '@/src/utils/imageHelpers';
 import { getLocalTimeInfo, resolveCountryFlag } from '@/src/utils/locationTime';
 import { formatNickname } from '@/src/utils/nickname';
 
@@ -108,9 +112,12 @@ export function StudentIdModal({
     }
   };
 
-  const hasSocials = Boolean(
-    student.facebookUrl || student.linkedinUrl || student.instagramUrl
-  );
+  const whatsappUrl = student.phone ? formatWhatsAppUrl(student.phone) : '';
+  const mailtoUrl = student.email ? sanitizeEmailForMailto(student.email) : '';
+  const safeLinkedInUrl = student.linkedinUrl ? normalizeExternalUrl(student.linkedinUrl) : '';
+  const safeFacebookUrl = student.facebookUrl ? normalizeExternalUrl(student.facebookUrl) : '';
+  const safeInstagramUrl = student.instagramUrl ? normalizeExternalUrl(student.instagramUrl) : '';
+  const hasSocials = Boolean(safeFacebookUrl || safeLinkedInUrl || safeInstagramUrl);
 
   return (
     <div
@@ -231,15 +238,17 @@ export function StudentIdModal({
                   <div className="flex flex-wrap gap-1.5">
                     {student.phone && (
                       <>
-                        <a
-                          href={formatWhatsAppUrl(student.phone)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[#1E3A2F] hover:bg-[#162C23] text-amber-50 rounded-lg transition-colors"
-                        >
-                          <MessageCircle className="w-3.5 h-3.5" />
-                          WhatsApp
-                        </a>
+                        {whatsappUrl && (
+                          <a
+                            href={whatsappUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[#1E3A2F] hover:bg-[#162C23] text-amber-50 rounded-lg transition-colors"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" />
+                            WhatsApp
+                          </a>
+                        )}
                         <button
                           type="button"
                           onClick={() => handleCopy(student.phone!, 'Phone number')}
@@ -254,13 +263,15 @@ export function StudentIdModal({
 
                     {student.email && (
                       <>
-                        <a
-                          href={`mailto:${student.email}`}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-amber-100 hover:bg-amber-200/80 text-amber-950 rounded-lg transition-colors"
-                        >
-                          <Mail className="w-3.5 h-3.5" />
-                          Email
-                        </a>
+                        {mailtoUrl && (
+                          <a
+                            href={mailtoUrl}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-amber-100 hover:bg-amber-200/80 text-amber-950 rounded-lg transition-colors"
+                          >
+                            <Mail className="w-3.5 h-3.5" />
+                            Email
+                          </a>
+                        )}
                         <button
                           type="button"
                           onClick={() => handleCopy(student.email!, 'Email address')}
@@ -275,9 +286,9 @@ export function StudentIdModal({
 
                   {hasSocials && (
                     <div className="flex flex-wrap gap-1.5 pt-0.5">
-                      {student.linkedinUrl && (
+                      {safeLinkedInUrl && (
                         <a
-                          href={normalizeExternalUrl(student.linkedinUrl)}
+                          href={safeLinkedInUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border border-stone-200 hover:border-stone-400 text-stone-700 hover:text-stone-950 rounded-lg transition-colors"
@@ -286,9 +297,9 @@ export function StudentIdModal({
                           <ExternalLink className="w-3 h-3" />
                         </a>
                       )}
-                      {student.facebookUrl && (
+                      {safeFacebookUrl && (
                         <a
-                          href={normalizeExternalUrl(student.facebookUrl)}
+                          href={safeFacebookUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border border-stone-200 hover:border-stone-400 text-stone-700 hover:text-stone-950 rounded-lg transition-colors"
@@ -297,9 +308,9 @@ export function StudentIdModal({
                           <ExternalLink className="w-3 h-3" />
                         </a>
                       )}
-                      {student.instagramUrl && (
+                      {safeInstagramUrl && (
                         <a
-                          href={normalizeExternalUrl(student.instagramUrl)}
+                          href={safeInstagramUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium border border-stone-200 hover:border-stone-400 text-stone-700 hover:text-stone-950 rounded-lg transition-colors"

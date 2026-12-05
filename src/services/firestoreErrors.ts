@@ -51,3 +51,27 @@ export function handleFirestoreError(
   console.error('Firestore Error: ', JSON.stringify(errInfo));
   throw new Error(JSON.stringify(errInfo));
 }
+
+/**
+ * Converts low-level or JSON-wrapped Firestore errors into clear, plain-language
+ * messages suitable for UI toasts and modal banners.
+ */
+export function getFriendlyFirestoreMessage(error: unknown, fallback: string): string {
+  const raw = error instanceof Error ? error.message : String(error ?? '');
+  const lower = raw.toLowerCase();
+
+  if (lower.includes('quota exceeded') || lower.includes('resource-exhausted')) {
+    return 'Daily database limit reached. Please try again after midnight Pacific.';
+  }
+  if (
+    lower.includes('client is offline') ||
+    lower.includes('unavailable') ||
+    lower.includes('network')
+  ) {
+    return 'You appear to be offline. Reconnect to save your changes.';
+  }
+  if (lower.includes('permission') || lower.includes('insufficient')) {
+    return 'Action not permitted. Check that you are signed in or unlocked your seat PIN.';
+  }
+  return fallback;
+}

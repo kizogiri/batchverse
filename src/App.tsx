@@ -1,9 +1,8 @@
 import { onAuthStateChanged, User } from 'firebase/auth';
-import { FocusEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FocusEvent, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EditChalkboardModal, TeacherFormModal } from '@/src/components/AdminModals';
 import { ChalkboardStage } from '@/src/components/ChalkboardStage';
 import { ClaimSeatModal } from '@/src/components/ClaimSeatModal';
-import { Classroom3DView } from '@/src/components/Classroom3DView';
 import { ClassroomSeatingGrid } from '@/src/components/ClassroomSeatingGrid';
 import { ClassroomToolbar, SeatFilter } from '@/src/components/ClassroomToolbar';
 import { Footer } from '@/src/components/Footer';
@@ -48,6 +47,7 @@ import {
   vacateCloudSeat,
   verifySeatPin,
 } from '@/src/services/classroomService';
+import { getFriendlyFirestoreMessage } from '@/src/services/firestoreErrors';
 import {
   ChalkboardConfig,
   ClaimedSeatOption,
@@ -74,6 +74,8 @@ import {
 } from '@/src/utils/pinCrypto';
 
 type ViewMode = 'lobby' | 'cloud';
+
+const Classroom3DView = lazy(() => import('@/src/components/Classroom3DView'));
 
 export default function App() {
   const {
@@ -553,6 +555,18 @@ export default function App() {
     }
   }, [viewMode, exitClassroomFullscreen]);
 
+  // Keep browser tab title synchronized with the active classroom
+  useEffect(() => {
+    if (viewMode === 'cloud' && activeGroup) {
+      const roomPart = [activeGroup.schoolName, activeGroup.classroomName]
+        .filter(Boolean)
+        .join(' · ');
+      document.title = `${roomPart} | BatchVerse`;
+    } else {
+      document.title = 'BatchVerse — Virtual Classroom';
+    }
+  }, [viewMode, activeGroup]);
+
   // ============================================================================
   // Lobby & Navigation Handlers
   // ============================================================================
@@ -640,15 +654,19 @@ export default function App() {
   };
 
   const handleAdminSignOut = async () => {
-    await signOutAdmin();
-    clearAllSessionSeatPins();
-    setSavedPinMap({});
-    setPreferredAuthorSeatId(null);
-    if (activeGroupId) {
-      window.sessionStorage.setItem(`batchverse_entry_mode_${activeGroupId}`, 'student');
+    try {
+      await signOutAdmin();
+      clearAllSessionSeatPins();
+      setSavedPinMap({});
+      setPreferredAuthorSeatId(null);
+      if (activeGroupId) {
+        window.sessionStorage.setItem(`batchverse_entry_mode_${activeGroupId}`, 'student');
+      }
+      setCloudEntryMode('student');
+      pushToast('Signed out', 'info');
+    } catch {
+      pushToast('Could not sign out right now. Please try again.', 'warning');
     }
-    setCloudEntryMode('student');
-    pushToast('Signed out', 'info');
   };
 
   const handleCreateGroup = async (
@@ -929,9 +947,18 @@ export default function App() {
 
   const handleSaveChalkboard = async (config: ChalkboardConfig) => {
     if (!activeGroupId) return;
-    await updateCloudChalkboard(activeGroupId, primaryRoomId, config);
-    setShowChalkboardModal(false);
-    pushToast('Chalkboard updated!');
+    try {
+      await updateCloudChalkboard(activeGroupId, primaryRoomId, config);
+      setShowChalkboardModal(false);
+      pushToast('Chalkboard updated!');
+    } catch (error) {
+      const msg = getFriendlyFirestoreMessage(
+        error,
+        'Could not update chalkboard. Please try again.'
+      );
+      pushToast(msg, 'warning');
+      throw new Error(msg);
+    }
   };
 
   const handleSaveTeacher = async (
@@ -939,20 +966,36 @@ export default function App() {
     existingId?: string
   ) => {
     if (!activeGroupId) return;
-    await saveCloudTeacher({
-      groupId: activeGroupId,
-      grade: primaryRoomId,
-      teacherInput,
-      existingId,
-    });
-    setEditingTeacher(undefined);
-    pushToast(existingId ? 'Teacher profile updated!' : 'Subject teacher added to podium!');
+    try {
+      await saveCloudTeacher({
+        groupId: activeGroupId,
+        grade: primaryRoomId,
+        teacherInput,
+        existingId,
+      });
+      setEditingTeacher(undefined);
+      pushToast(existingId ? 'Teacher profile updated!' : 'Subject teacher added to podium!');
+    } catch (error) {
+      const msg = getFriendlyFirestoreMessage(
+        error,
+        'Could not save teacher profile. Please try again.'
+      );
+      pushToast(msg, 'warning');
+      throw new Error(msg);
+    }
   };
 
   const handleDeleteTeacher = async (teacherId: string) => {
     if (!activeGroupId) return;
-    await deleteCloudTeacher(activeGroupId, teacherId);
-    pushToast('Teacher removed from podium', 'info');
+    try {
+      await deleteCloudTeacher(activeGroupId, teacherId);
+      pushToast('Teacher removed from podium', 'info');
+    } catch (error) {
+      pushToast(
+        getFriendlyFirestoreMessage(error, 'Could not remove teacher right now.'),
+        'warning'
+      );
+    }
   };
 
   const handleAddTeacherAppreciation = async (teacherId: string, note: string) => {
@@ -982,7 +1025,9 @@ export default function App() {
         setPreferredAuthorSeatId((prev) => (prev === verifiedAuthor.seatId ? null : prev));
         throw new Error('Your seat PIN could not be verified. Please re-enter your 4-digit PIN.');
       }
-      throw err;
+      throw new Error(
+        getFriendlyFirestoreMessage(err, 'Could not post appreciation note right now.')
+      );
     }
   };
 
@@ -991,8 +1036,11 @@ export default function App() {
     try {
       await deleteCloudTeacherNote(activeGroupId, teacherId, noteId);
       pushToast('Appreciation note removed', 'info');
-    } catch {
-      pushToast('Could not remove note right now.', 'warning');
+    } catch (error) {
+      pushToast(
+        getFriendlyFirestoreMessage(error, 'Could not remove note right now.'),
+        'warning'
+      );
     }
   };
 
@@ -1003,36 +1051,64 @@ export default function App() {
       pushToast('Maximum 80 seats (20 benches) reached for this classroom.', 'info');
       return;
     }
-    await updateCloudSeatCount(activeGroupId, primaryRoomId, currentCount + 4);
-    pushToast('Added 4 new seats (1 bench row)');
+    try {
+      await updateCloudSeatCount(activeGroupId, primaryRoomId, currentCount + 4);
+      pushToast('Added 4 new seats (1 bench row)');
+    } catch (error) {
+      pushToast(
+        getFriendlyFirestoreMessage(error, 'Could not add bench row right now.'),
+        'warning'
+      );
+    }
   };
 
   const handleRemoveDeskRow = async () => {
     if (!activeGroupId || !activeGroup) return;
     const currentCount = activeGroup.grade10SeatCount;
     if (currentCount <= 8) return;
-    await updateCloudSeatCount(activeGroupId, primaryRoomId, currentCount - 4);
-    pushToast('Removed last bench row', 'info');
+    try {
+      await updateCloudSeatCount(activeGroupId, primaryRoomId, currentCount - 4);
+      pushToast('Removed last bench row', 'info');
+    } catch (error) {
+      pushToast(
+        getFriendlyFirestoreMessage(error, 'Could not remove bench row right now.'),
+        'warning'
+      );
+    }
   };
 
   const handleRegenerateInviteCode = async () => {
     if (!activeGroup || !adminUser) return;
-    const newCode = await regenerateInviteCode({
-      groupId: activeGroup.id,
-      oldCode: activeGroup.inviteCode,
-      schoolName: activeGroup.schoolName,
-      classroomName: activeGroup.classroomName,
-      batchYear: activeGroup.batchYear,
-      adminUid: adminUser.uid,
-    });
-    pushToast(`Generated new 5-digit Invite Code: ${newCode}`);
+    try {
+      const newCode = await regenerateInviteCode({
+        groupId: activeGroup.id,
+        oldCode: activeGroup.inviteCode,
+        schoolName: activeGroup.schoolName,
+        classroomName: activeGroup.classroomName,
+        batchYear: activeGroup.batchYear,
+        adminUid: adminUser.uid,
+      });
+      pushToast(`Generated new 5-digit Invite Code: ${newCode}`);
+    } catch (error) {
+      pushToast(
+        getFriendlyFirestoreMessage(error, 'Could not generate a new invite code right now.'),
+        'warning'
+      );
+    }
   };
 
   const handleToggleLock = async () => {
     if (!activeGroup) return;
     const nextLocked = !activeGroup.isLocked;
-    await toggleGroupLock(activeGroup.id, nextLocked);
-    pushToast(nextLocked ? 'Classroom locked' : 'Classroom unlocked', 'info');
+    try {
+      await toggleGroupLock(activeGroup.id, nextLocked);
+      pushToast(nextLocked ? 'Classroom locked' : 'Classroom unlocked', 'info');
+    } catch (error) {
+      pushToast(
+        getFriendlyFirestoreMessage(error, 'Could not update classroom lock status.'),
+        'warning'
+      );
+    }
   };
 
   const handleExportJson = () => {
@@ -1180,35 +1256,51 @@ export default function App() {
         }
       >
         {classroomLayout === '3d' && !(cloudLoading && !activeGroup) ? (
-          <Classroom3DView
-            classroom={currentClassroom}
-            activeGroup={activeGroup}
-            isAdminMode={isAdminMode}
-            canEnableAdmin={isGroupOwner && !isAdminMode}
-            onEnableAdminMode={handleEnableAdminMode}
-            isLocked={Boolean(activeGroup?.isLocked)}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            matchCount={searchMatchCount}
-            movingSeatId={movingSeatId}
-            onCancelMoveMode={() => setMovingSeatId(null)}
-            canModifySeat={canModifySeat}
-            onSelectOccupiedSeat={(seatId) => setInspectingSeatId(seatId)}
-            onClaimEmptySeat={(seatId) => setClaimingSeatId(seatId)}
-            onMoveSeat={handleMoveSeat}
-            onSelectTeacher={(teacherId) => setInspectingTeacherId(teacherId)}
-            onEditChalkboard={() => setShowChalkboardModal(true)}
-            onAddTeacher={() => setEditingTeacher(null)}
-            onAddDeskRow={handleAddDeskRow}
-            onOpenInviteModal={() => setShowInviteModal(true)}
-            onSwitchTo2D={() => setClassroomLayout('2d')}
-            onReturnToLobby={handleReturnToLobby}
-            isRotatedLandscape={isPortraitPhone}
-            isCompactLandscape={isCompactLandscape}
-            canLockLandscape={canFullscreen}
-            isFullscreenLandscape={isFullscreen}
-            onToggleFullscreenLandscape={toggleFullscreenLandscape}
-          />
+          <Suspense
+            fallback={
+              <div className="fixed inset-0 bg-[#F8F7F4] flex flex-col items-center justify-center gap-3 p-6 text-center">
+                <div className="w-9 h-9 rounded-full border-2 border-[#1E3A2F]/20 border-t-[#1E3A2F] animate-spin" />
+                <p className="text-sm font-medium text-stone-700">Opening 3D classroom...</p>
+                <button
+                  type="button"
+                  onClick={() => setClassroomLayout('2d')}
+                  className="text-xs font-semibold text-[#1E3A2F] hover:underline cursor-pointer"
+                >
+                  Or open 2D view immediately
+                </button>
+              </div>
+            }
+          >
+            <Classroom3DView
+              classroom={currentClassroom}
+              activeGroup={activeGroup}
+              isAdminMode={isAdminMode}
+              canEnableAdmin={isGroupOwner && !isAdminMode}
+              onEnableAdminMode={handleEnableAdminMode}
+              isLocked={Boolean(activeGroup?.isLocked)}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              matchCount={searchMatchCount}
+              movingSeatId={movingSeatId}
+              onCancelMoveMode={() => setMovingSeatId(null)}
+              canModifySeat={canModifySeat}
+              onSelectOccupiedSeat={(seatId) => setInspectingSeatId(seatId)}
+              onClaimEmptySeat={(seatId) => setClaimingSeatId(seatId)}
+              onMoveSeat={handleMoveSeat}
+              onSelectTeacher={(teacherId) => setInspectingTeacherId(teacherId)}
+              onEditChalkboard={() => setShowChalkboardModal(true)}
+              onAddTeacher={() => setEditingTeacher(null)}
+              onAddDeskRow={handleAddDeskRow}
+              onOpenInviteModal={() => setShowInviteModal(true)}
+              onSwitchTo2D={() => setClassroomLayout('2d')}
+              onReturnToLobby={handleReturnToLobby}
+              isRotatedLandscape={isPortraitPhone}
+              isCompactLandscape={isCompactLandscape}
+              canLockLandscape={canFullscreen}
+              isFullscreenLandscape={isFullscreen}
+              onToggleFullscreenLandscape={toggleFullscreenLandscape}
+            />
+          </Suspense>
         ) : (
           <>
             <Header
