@@ -10,11 +10,9 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { PWAInstallButton } from '@/src/components/PWAInstallButton';
-import { ClassroomData, GradeId, SchoolGroupDoc } from '@/src/types/classroom';
+import { ClassroomData, SchoolGroupDoc } from '@/src/types/classroom';
 
 interface HeaderProps {
-  activeGrade: GradeId;
-  onSelectGrade: (grade: GradeId) => void;
   classroom: ClassroomData;
   activeGroup: SchoolGroupDoc | null;
   adminUser: User | null;
@@ -29,8 +27,6 @@ interface HeaderProps {
 }
 
 export function Header({
-  activeGrade,
-  onSelectGrade,
   classroom,
   activeGroup,
   adminUser,
@@ -76,39 +72,23 @@ export function Header({
           </span>
         </div>
 
-        {/* Zone 2: Classroom Switcher & Live Occupancy Readout */}
-        <div className="flex items-center justify-center gap-4 @5xl:gap-6 min-w-0 shrink">
-          <nav
-            aria-label="Classroom Switcher"
-            className="flex items-center p-0.5 @2xl:p-1 bg-stone-200/75 rounded-lg shrink-0"
-          >
-            <button
-              type="button"
-              onClick={() => onSelectGrade('grade10')}
-              className={`px-2.5 @2xl:px-3.5 @4xl:px-4 py-1 @2xl:py-1.5 text-xs @2xl:text-sm font-medium rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
-                activeGrade === 'grade10'
-                  ? 'bg-white text-stone-900 shadow-sm'
-                  : 'text-stone-600 hover:text-stone-900'
-              }`}
-            >
-              <span className="@4xl:hidden">Grade 10</span>
-              <span className="hidden @4xl:inline">Grade 10 Classroom</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectGrade('grade12')}
-              className={`px-2.5 @2xl:px-3.5 @4xl:px-4 py-1 @2xl:py-1.5 text-xs @2xl:text-sm font-medium rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
-                activeGrade === 'grade12'
-                  ? 'bg-white text-stone-900 shadow-sm'
-                  : 'text-stone-600 hover:text-stone-900'
-              }`}
-            >
-              <span className="@4xl:hidden">Grade 12</span>
-              <span className="hidden @4xl:inline">Grade 12 Classroom</span>
-            </button>
-          </nav>
+        {/* Zone 2: Active Classroom Identity & Live Occupancy Readout */}
+        <div className="flex items-center justify-center gap-3 @4xl:gap-5 min-w-0 flex-1 px-1">
+          {activeGroup && (
+            <div className="min-w-0 text-center @4xl:text-left">
+              <p
+                className="text-xs @md:text-sm font-semibold text-stone-900 truncate leading-tight"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                {activeGroup.schoolName}
+              </p>
+              <p className="text-[10px] @md:text-[11px] font-mono text-stone-500 truncate leading-tight">
+                {[activeGroup.classroomName, activeGroup.batchYear].filter(Boolean).join(' · ')}
+              </p>
+            </div>
+          )}
 
-          <div className="hidden @6xl:flex items-center gap-2 text-xs text-stone-600 font-mono tabular-nums whitespace-nowrap shrink-0">
+          <div className="hidden @5xl:flex items-center gap-2 text-xs text-stone-600 font-mono tabular-nums whitespace-nowrap shrink-0 pl-4 border-l border-stone-200">
             <span className="font-semibold text-stone-900">
               {claimedSeats.length} / {totalSeats} Seats Claimed
             </span>

@@ -57,8 +57,17 @@ function getFullscreenElement(): Element | null {
   return document.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
 }
 
+function isStandalonePWA(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (window.navigator as { standalone?: boolean }).standalone === true
+  );
+}
+
 function supportsFullscreen(): boolean {
   if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+  if (isStandalonePWA()) return false;
   const doc = document as VendorFullscreenDocument;
   const docEl = document.documentElement as VendorFullscreenElement;
   if (doc.fullscreenEnabled === false && doc.webkitFullscreenEnabled === false) {
@@ -241,7 +250,9 @@ export function useMobileLandscape(): MobileLandscapeState {
   }, []);
 
   const enterClassroomFullscreen = useCallback(async (): Promise<boolean> => {
-    if (typeof document === 'undefined' || !supportsFullscreen()) return false;
+    if (typeof document === 'undefined' || isStandalonePWA() || !supportsFullscreen()) {
+      return isStandalonePWA();
+    }
     if (getFullscreenElement()) return true;
 
     const docEl = document.documentElement as VendorFullscreenElement;

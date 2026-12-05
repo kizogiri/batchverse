@@ -20,12 +20,21 @@ export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
         type="button"
         onClick={() => void install()}
         title="Install BatchVerse app on your device"
-        className={`inline-flex items-center gap-1.5 font-semibold bg-[#1E3A2F] hover:bg-[#162C23] text-amber-50 rounded-lg shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-          compact ? 'px-2.5 py-1.5 text-xs' : 'px-3.5 py-2 text-xs'
+        aria-label="Install BatchVerse app"
+        className={`inline-flex items-center justify-center gap-1.5 font-semibold bg-[#1E3A2F] hover:bg-[#162C23] text-amber-50 rounded-lg shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+          compact
+            ? 'w-8 h-8 @3xl:w-auto @3xl:px-2.5 @3xl:py-1.5 text-xs'
+            : 'px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs'
         }`}
       >
         <Download className="w-3.5 h-3.5 text-amber-200 shrink-0" />
-        <span>Install App</span>
+        {compact ? (
+          <span className="hidden @3xl:inline">Install</span>
+        ) : (
+          <span>
+            Install<span className="hidden sm:inline"> App</span>
+          </span>
+        )}
       </button>
     );
   }
@@ -37,12 +46,21 @@ export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
           type="button"
           onClick={() => setShowIOSGuide(true)}
           title="Add BatchVerse to your Home Screen"
-          className={`inline-flex items-center gap-1.5 font-semibold bg-[#1E3A2F] hover:bg-[#162C23] text-amber-50 rounded-lg shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-            compact ? 'px-2.5 py-1.5 text-xs' : 'px-3.5 py-2 text-xs'
+          aria-label="Install BatchVerse app"
+          className={`inline-flex items-center justify-center gap-1.5 font-semibold bg-[#1E3A2F] hover:bg-[#162C23] text-amber-50 rounded-lg shadow-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            compact
+              ? 'w-8 h-8 @3xl:w-auto @3xl:px-2.5 @3xl:py-1.5 text-xs'
+              : 'px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs'
           }`}
         >
           <Download className="w-3.5 h-3.5 text-amber-200 shrink-0" />
-          <span>Install App</span>
+          {compact ? (
+            <span className="hidden @3xl:inline">Install</span>
+          ) : (
+            <span>
+              Install<span className="hidden sm:inline"> App</span>
+            </span>
+          )}
         </button>
 
         {showIOSGuide && (

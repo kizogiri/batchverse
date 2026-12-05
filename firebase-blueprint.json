@@ -2,10 +2,11 @@
   "entities": {
     "SchoolGroup": {
       "title": "SchoolGroup",
-      "description": "A school alumni batch group containing Grade 10 and Grade 12 virtual classrooms managed by a Google-authenticated admin.",
+      "description": "A school or college classroom batch group containing a single virtual classroom managed by a Google-authenticated admin.",
       "type": "object",
       "properties": {
         "schoolName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "classroomName": { "type": "string", "maxLength": 60 },
         "batchYear": { "type": "string", "minLength": 2, "maxLength": 40 },
         "inviteCode": { "type": "string", "pattern": "^[0-9]{5}$", "minLength": 5, "maxLength": 5 },
         "adminUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
@@ -35,12 +36,13 @@
     },
     "InviteCode": {
       "title": "InviteCode",
-      "description": "5-digit numeric invitation code lookup document mapping directly to a school group.",
+      "description": "5-digit numeric invitation code lookup document mapping directly to a classroom group.",
       "type": "object",
       "properties": {
         "code": { "type": "string", "pattern": "^[0-9]{5}$", "minLength": 5, "maxLength": 5 },
         "groupId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
         "schoolName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "classroomName": { "type": "string", "maxLength": 60 },
         "batchYear": { "type": "string", "minLength": 2, "maxLength": 40 },
         "adminUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" }

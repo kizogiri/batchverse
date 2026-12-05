@@ -25,12 +25,10 @@ import {
   HoverTargetInfo,
   LightingMoodId,
 } from '@/src/three/Classroom3DScene';
-import { ClassroomData, GradeId, SchoolGroupDoc } from '@/src/types/classroom';
+import { ClassroomData, SchoolGroupDoc } from '@/src/types/classroom';
 
 interface Classroom3DViewProps {
   classroom: ClassroomData;
-  activeGrade: GradeId;
-  onSelectGrade: (grade: GradeId) => void;
   activeGroup: SchoolGroupDoc | null;
   isAdminMode: boolean;
   canEnableAdmin: boolean;
@@ -75,8 +73,6 @@ const MOOD_BUTTONS: { id: LightingMoodId; label: string; icon: typeof Sun }[] = 
 
 export function Classroom3DView({
   classroom,
-  activeGrade,
-  onSelectGrade,
   activeGroup,
   isAdminMode,
   canEnableAdmin,
@@ -292,8 +288,8 @@ export function Classroom3DView({
                 {activeGroup ? activeGroup.schoolName : 'BatchVerse'}
               </p>
               <p className="text-[10px] sm:text-[11px] font-mono text-stone-600 leading-tight tabular-nums truncate">
-                {activeGrade === 'grade10' ? 'Grade 10' : 'Grade 12'} · {claimedCount}/
-                {classroom.seats.length} Seated
+                {activeGroup?.classroomName || activeGroup?.batchYear || 'Classroom'} ·{' '}
+                {claimedCount}/{classroom.seats.length} Seated
               </p>
             </div>
 
@@ -483,7 +479,7 @@ export function Classroom3DView({
               <span>
                 Seat #{String(hovered.seat.seatNumber).padStart(2, '0')} ·{' '}
                 <strong>{hovered.seat.occupant.fullName}</strong> ({hovered.seat.occupant.city}) —
-                Click for Alumni ID
+                Click for Classmate Profile
               </span>
             ) : (
               <span>
@@ -539,38 +535,6 @@ export function Classroom3DView({
             }`}
             style={{ backgroundColor: 'rgba(250, 248, 244, 0.96)' }}
           >
-            {/* Grade 10 / 12 Switch */}
-            <div className="flex items-center p-0.5 bg-stone-200/80 rounded-lg shrink-0">
-              <button
-                type="button"
-                onClick={() => onSelectGrade('grade10')}
-                className={`${
-                  isCompactLandscape ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'
-                } font-semibold rounded-md cursor-pointer transition-colors whitespace-nowrap ${
-                  activeGrade === 'grade10'
-                    ? 'bg-white text-stone-900 shadow-xs'
-                    : 'text-stone-600 hover:text-stone-900'
-                }`}
-              >
-                G10
-              </button>
-              <button
-                type="button"
-                onClick={() => onSelectGrade('grade12')}
-                className={`${
-                  isCompactLandscape ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'
-                } font-semibold rounded-md cursor-pointer transition-colors whitespace-nowrap ${
-                  activeGrade === 'grade12'
-                    ? 'bg-white text-stone-900 shadow-xs'
-                    : 'text-stone-600 hover:text-stone-900'
-                }`}
-              >
-                G12
-              </button>
-            </div>
-
-            <div className="w-px h-4 bg-stone-300 shrink-0" />
-
             {/* Camera View Presets */}
             <div className="flex items-center gap-0.5 shrink-0">
               {!isCompactLandscape && (

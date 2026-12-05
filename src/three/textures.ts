@@ -337,17 +337,13 @@ export function updateChalkboardCanvasTexture(
   drawRoundedRect(ctx, 28, 24, 1224, 496, 12);
   ctx.stroke();
 
-  // Top eyebrow: Grade + Batch Year
+  // Top eyebrow: Batch Year (falls back to classroom label if year is blank)
   ctx.fillStyle = '#FDE68A';
   ctx.font = '700 28px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const yearText = (chalkboard.year || '').trim();
-  const hasGradeLabel =
-    Boolean(gradeLabel) && yearText.toLowerCase().includes(gradeLabel.toLowerCase());
-  const eyebrow = hasGradeLabel
-    ? yearText.toUpperCase()
-    : [gradeLabel.toUpperCase(), yearText].filter(Boolean).join('  ·  ');
+  const eyebrow = (yearText || gradeLabel || 'VIRTUAL CLASSROOM').toUpperCase();
   ctx.fillText(eyebrow, 640, 86);
 
   // Main chalkboard headline (crisp white chalk)

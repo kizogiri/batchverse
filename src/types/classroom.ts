@@ -82,6 +82,7 @@ export interface ClassroomData {
 export interface SchoolGroupDoc {
   id: string;
   schoolName: string;
+  classroomName?: string;
   batchYear: string;
   inviteCode: string;
   adminUid: string;
@@ -97,6 +98,7 @@ export interface RecentGroupEntry {
   groupId: string;
   inviteCode: string;
   schoolName: string;
+  classroomName?: string;
   batchYear: string;
 }
 

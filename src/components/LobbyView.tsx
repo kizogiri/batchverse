@@ -23,7 +23,7 @@ interface LobbyViewProps {
   onOpenGroup: (groupId: string, entryMode: 'student' | 'admin') => void;
   onAdminSignIn: () => Promise<void>;
   onAdminSignOut: () => Promise<void>;
-  onCreateGroup: (schoolName: string, batchYear: string) => Promise<void>;
+  onCreateGroup: (schoolName: string, classroomName: string, batchYear: string) => Promise<void>;
   onCopyText: (text: string, label: string) => void;
 }
 
@@ -44,6 +44,7 @@ export function LobbyView({
   const [joining, setJoining] = useState(false);
 
   const [schoolName, setSchoolName] = useState('');
+  const [classroomName, setClassroomName] = useState('');
   const [batchYear, setBatchYear] = useState('');
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
@@ -68,19 +69,24 @@ export function LobbyView({
 
   const handleCreateSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (schoolName.trim().length < 2 || batchYear.trim().length < 2) {
-      setCreateError('Please enter both your School Name and Batch Year.');
+    if (
+      schoolName.trim().length < 2 ||
+      classroomName.trim().length < 1 ||
+      batchYear.trim().length < 2
+    ) {
+      setCreateError('Please enter your School Name, Classroom Name, and Batch Year.');
       return;
     }
     setCreateError('');
     setCreating(true);
     try {
-      await onCreateGroup(schoolName.trim(), batchYear.trim());
+      await onCreateGroup(schoolName.trim(), classroomName.trim(), batchYear.trim());
       setSchoolName('');
+      setClassroomName('');
       setBatchYear('');
     } catch (err) {
       setCreateError(
-        err instanceof Error ? err.message : 'Could not create school group. Please try again.'
+        err instanceof Error ? err.message : 'Could not create classroom group. Please try again.'
       );
     } finally {
       setCreating(false);
@@ -106,33 +112,33 @@ export function LobbyView({
     <div className="min-h-[calc(100svh+1px)] md:min-h-screen flex flex-col classroom-floor">
       {/* Clean 3-Zone Header */}
       <header className="sticky top-0 z-30 bg-[#FAF8F4]/95 backdrop-blur-md border-b border-stone-200/90">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5 shrink-0">
-            <div className="w-9 h-9 rounded-lg bg-[#1E3A2F] text-amber-50 flex items-center justify-center shadow-sm">
-              <GraduationCap className="w-5 h-5" />
+        <div className="max-w-5xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-[#1E3A2F] text-amber-50 flex items-center justify-center shadow-sm shrink-0">
+              <GraduationCap className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <span
-              className="text-lg sm:text-xl font-semibold tracking-tight text-stone-900 whitespace-nowrap"
+              className="text-base sm:text-xl font-semibold tracking-tight text-stone-900 whitespace-nowrap"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               BatchVerse
             </span>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <PWAInstallButton />
             {adminUser ? (
-              <div className="flex items-center gap-2.5">
-                <span className="hidden sm:inline text-xs text-stone-600 truncate max-w-[180px]">
+              <div className="flex items-center gap-2 sm:gap-2.5">
+                <span className="hidden md:inline text-xs text-stone-600 truncate max-w-[180px]">
                   {adminUser.displayName || adminUser.email}
                 </span>
                 <button
                   type="button"
                   onClick={onAdminSignOut}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-stone-700 bg-white border border-stone-300 hover:bg-stone-50 rounded-lg cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-medium text-stone-700 bg-white border border-stone-300 hover:bg-stone-50 rounded-lg cursor-pointer whitespace-nowrap"
                 >
-                  <LogOut className="w-3.5 h-3.5" />
-                  Sign Out
+                  <LogOut className="w-3.5 h-3.5 shrink-0" />
+                  <span>Sign Out</span>
                 </button>
               </div>
             ) : (
@@ -140,10 +146,11 @@ export function LobbyView({
                 type="button"
                 disabled={!authReady || signingIn}
                 onClick={handleSignInClick}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-stone-800 bg-white border border-stone-300 hover:bg-stone-50 rounded-lg cursor-pointer whitespace-nowrap disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs font-semibold text-stone-800 bg-white border border-stone-300 hover:bg-stone-50 rounded-lg cursor-pointer whitespace-nowrap disabled:opacity-60"
               >
-                <LogIn className="w-3.5 h-3.5" />
-                Admin Sign In
+                <LogIn className="w-3.5 h-3.5 shrink-0" />
+                <span className="sm:hidden">Admin</span>
+                <span className="hidden sm:inline">Admin Sign In</span>
               </button>
             )}
           </div>
@@ -155,10 +162,10 @@ export function LobbyView({
         <div className="oak-frame p-2.5 sm:p-3 rounded-2xl shadow-md mb-8">
           <div className="chalkboard-surface rounded-xl px-6 py-7 sm:px-10 sm:py-8 text-center border border-white/10">
             <p className="text-xs font-mono tracking-wider text-emerald-200/85 mb-2">
-              Grade 10 &amp; Grade 12 Virtual Classrooms
+              Virtual Classrooms for Every Class &amp; Batch
             </p>
             <h1 className="chalk-text text-2xl sm:text-4xl font-semibold text-amber-50 text-balance max-w-2xl mx-auto">
-              Find your old bench, share where life took you.
+              Claim your bench, stay connected with your classmates.
             </h1>
           </div>
         </div>
@@ -240,7 +247,8 @@ export function LobbyView({
                             {item.schoolName}
                           </p>
                           <p className="text-xs text-stone-500 truncate">
-                            {item.batchYear} · Code{' '}
+                            {[item.classroomName, item.batchYear].filter(Boolean).join(' · ')} ·
+                            Code{' '}
                             <span className="font-mono font-semibold text-stone-700">
                               {item.inviteCode}
                             </span>
@@ -268,17 +276,19 @@ export function LobbyView({
                     className="text-lg font-semibold text-stone-900"
                     style={{ fontFamily: 'var(--font-display)' }}
                   >
-                    Create a School Group
+                    Create a Classroom Group
                   </h2>
-                  <p className="text-xs text-stone-500">For group admins</p>
+                  <p className="text-xs text-stone-500">
+                    For any school, college, grade, or section
+                  </p>
                 </div>
               </div>
 
               {!adminUser ? (
                 <div className="mt-5 space-y-4">
                   <p className="text-sm text-stone-600 leading-relaxed">
-                    Sign in with Google to set up a private classroom and generate a{' '}
-                    <strong>5-digit invite code</strong> for your batch.
+                    Sign in with Google to set up a private virtual classroom for any class or
+                    batch and generate a <strong>5-digit invite code</strong>.
                   </p>
 
                   {createError && (
@@ -300,7 +310,7 @@ export function LobbyView({
                   <form onSubmit={handleCreateSubmit} className="space-y-3">
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1">
-                        School Name <span className="text-rose-600">*</span>
+                        School / Institution Name <span className="text-rose-600">*</span>
                       </label>
                       <input
                         type="text"
@@ -312,19 +322,35 @@ export function LobbyView({
                         className="w-full px-3.5 py-2.5 text-sm border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E3A2F]/30 focus:border-[#1E3A2F]"
                       />
                     </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">
-                        Batch / Graduation Year <span className="text-rose-600">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        maxLength={40}
-                        value={batchYear}
-                        onChange={(e) => setBatchYear(e.target.value)}
-                        placeholder="e.g., Batch of 2016"
-                        className="w-full px-3.5 py-2.5 text-sm border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E3A2F]/30 focus:border-[#1E3A2F]"
-                      />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-stone-700 mb-1">
+                          Class / Room Name <span className="text-rose-600">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          maxLength={60}
+                          value={classroomName}
+                          onChange={(e) => setClassroomName(e.target.value)}
+                          placeholder="e.g., Class 8-B, Grade 10, BSc CS"
+                          className="w-full px-3.5 py-2.5 text-sm border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E3A2F]/30 focus:border-[#1E3A2F]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-stone-700 mb-1">
+                          Batch / Year <span className="text-rose-600">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          maxLength={40}
+                          value={batchYear}
+                          onChange={(e) => setBatchYear(e.target.value)}
+                          placeholder="e.g., Batch of 2016"
+                          className="w-full px-3.5 py-2.5 text-sm border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E3A2F]/30 focus:border-[#1E3A2F]"
+                        />
+                      </div>
                     </div>
 
                     {createError && (
@@ -337,15 +363,15 @@ export function LobbyView({
                       className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-semibold bg-[#1E3A2F] hover:bg-[#162C23] disabled:opacity-60 text-amber-50 rounded-xl transition-colors cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
-                      {creating ? 'Generating 5-Digit Code...' : 'Create Group & Generate Code'}
+                      {creating ? 'Generating 5-Digit Code...' : 'Create Classroom & Generate Code'}
                     </button>
                   </form>
 
-                  {/* Admin's Created School Groups */}
+                  {/* Admin's Created Classroom Groups */}
                   {adminGroups.length > 0 && (
                     <div className="pt-4 border-t border-stone-200">
                       <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 mb-2.5">
-                        Your School Groups ({adminGroups.length})
+                        Your Classroom Groups ({adminGroups.length})
                       </p>
                       <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
                         {adminGroups.map((group) => (
@@ -358,7 +384,8 @@ export function LobbyView({
                                 {group.schoolName}
                               </p>
                               <p className="text-xs text-stone-500 truncate">
-                                {group.batchYear} · Code{' '}
+                                {[group.classroomName, group.batchYear].filter(Boolean).join(' · ')}{' '}
+                                · Code{' '}
                                 <span className="font-mono font-semibold text-[#1E3A2F]">
                                   {group.inviteCode}
                                 </span>

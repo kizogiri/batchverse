@@ -88,13 +88,11 @@ export default function App() {
     isKeyboardOpen,
     canFullscreen,
     isFullscreen,
-    enterClassroomFullscreen,
     exitClassroomFullscreen,
     toggleFullscreenLandscape,
   } = useMobileLandscape();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const modalLayerRef = useRef<HTMLDivElement | null>(null);
-  const classroomAutoFsAttemptedRef = useRef(false);
 
   // Navigation & Auth State
   const [viewMode, setViewMode] = useState<ViewMode>('lobby');
@@ -116,8 +114,8 @@ export default function App() {
   const [preferredAuthorSeatId, setPreferredAuthorSeatId] = useState<string | null>(null);
   const [cloudEntryMode, setCloudEntryMode] = useState<'student' | 'admin'>('student');
 
-  // Shared Classroom UI State
-  const [activeGrade, setActiveGrade] = useState<GradeId>('grade10');
+  // Single Classroom UI State (uses 'grade10' internally for backwards compatibility with existing Firestore groups)
+  const primaryRoomId: GradeId = 'grade10';
   const [classroomLayout, setClassroomLayout] = useState<'3d' | '2d'>('3d');
   const [searchQuery, setSearchQuery] = useState('');
   const [seatFilter, setSeatFilter] = useState<SeatFilter>('all');
@@ -214,6 +212,7 @@ export default function App() {
             groupId: found.groupId,
             inviteCode: found.code,
             schoolName: found.schoolName,
+            classroomName: found.classroomName,
             batchYear: found.batchYear,
           });
           setRecentGroups(getRecentGroups());
@@ -258,6 +257,7 @@ export default function App() {
             groupId: group.id,
             inviteCode: group.inviteCode,
             schoolName: group.schoolName,
+            classroomName: group.classroomName,
             batchYear: group.batchYear,
           });
           setRecentGroups(getRecentGroups());
@@ -351,36 +351,30 @@ export default function App() {
     movingSeatId,
   ]);
 
-  // Build ClassroomData for current grade
+  // Build ClassroomData for the group's single virtual classroom
   const currentClassroom: ClassroomData = useMemo(() => {
-    const seatCount =
-      activeGrade === 'grade10'
-        ? activeGroup?.grade10SeatCount ?? 20
-        : activeGroup?.grade12SeatCount ?? 20;
+    const seatCount = activeGroup?.grade10SeatCount ?? 20;
 
-    const chalkboard: ChalkboardConfig =
-      activeGrade === 'grade10'
-        ? activeGroup?.grade10Chalkboard ?? {
-            title: `${activeGroup?.schoolName ?? 'Loading Classroom...'} — Grade 10`,
-            year: activeGroup?.batchYear ?? '',
-            announcement: '',
-          }
-        : activeGroup?.grade12Chalkboard ?? {
-            title: `${activeGroup?.schoolName ?? 'Loading Classroom...'} — Grade 12`,
-            year: activeGroup?.batchYear ?? '',
-            announcement: '',
-          };
+    const fallbackTitle = activeGroup?.classroomName
+      ? `${activeGroup.schoolName} — ${activeGroup.classroomName}`
+      : activeGroup?.schoolName ?? 'Loading Classroom...';
+
+    const chalkboard: ChalkboardConfig = activeGroup?.grade10Chalkboard ?? {
+      title: fallbackTitle,
+      year: activeGroup?.batchYear ?? '',
+      announcement: '',
+    };
 
     const occupiedByNum = new Map<number, CloudSeatRecord>();
     for (const rec of cloudSeats) {
-      if (rec.grade === activeGrade) {
+      if (rec.grade === primaryRoomId) {
         occupiedByNum.set(rec.seatNumber, rec);
       }
     }
 
     const seats: StudentSeat[] = Array.from({ length: seatCount }, (_, idx) => {
       const seatNumber = idx + 1;
-      const docId = makeSeatDocId(activeGrade, seatNumber);
+      const docId = makeSeatDocId(primaryRoomId, seatNumber);
       const found = occupiedByNum.get(seatNumber);
       return {
         id: docId,
@@ -389,16 +383,20 @@ export default function App() {
       };
     });
 
-    const teachers = cloudTeachers.filter((t) => (t.grade ?? 'grade10') === activeGrade);
+    const teachers = cloudTeachers.filter((t) => (t.grade ?? primaryRoomId) === primaryRoomId);
+
+    const classroomLabel = activeGroup?.classroomName
+      ? `${activeGroup.classroomName}${activeGroup.batchYear ? ` · ${activeGroup.batchYear}` : ''}`
+      : activeGroup?.batchYear || activeGroup?.schoolName || 'Virtual Classroom';
 
     return {
-      id: activeGrade,
-      label: activeGrade === 'grade10' ? 'Grade 10 Classroom' : 'Grade 12 Classroom',
+      id: primaryRoomId,
+      label: classroomLabel,
       chalkboard,
       teachers,
       seats,
     };
-  }, [activeGrade, activeGroup, cloudSeats, cloudTeachers]);
+  }, [activeGroup, cloudSeats, cloudTeachers]);
 
   const isGroupOwner = Boolean(
     viewMode === 'cloud' &&
@@ -407,7 +405,8 @@ export default function App() {
       adminUser.uid === activeGroup.adminUid
   );
   const isAdminMode = Boolean(isGroupOwner && cloudEntryMode === 'admin');
-  const gradeShortLabel = activeGrade === 'grade10' ? 'Grade 10' : 'Grade 12';
+  const classroomShortLabel =
+    activeGroup?.classroomName || activeGroup?.batchYear || 'Classroom';
 
   const canModifySeat = useCallback(
     (seatId: string) => {
@@ -418,33 +417,31 @@ export default function App() {
   );
 
   const claimedSeatOptions: ClaimedSeatOption[] = useMemo(() => {
-    return [...cloudSeats]
-      .sort((a, b) => {
-        if (a.grade !== b.grade) return a.grade === 'grade10' ? -1 : 1;
-        return a.seatNumber - b.seatNumber;
-      })
+    return cloudSeats
+      .filter((rec) => rec.grade === primaryRoomId)
+      .sort((a, b) => a.seatNumber - b.seatNumber)
       .map((rec) => ({
         seatId: rec.id,
         fullName: rec.profile.fullName,
-        seatLabel: `${rec.grade === 'grade10' ? 'G10' : 'G12'} #${String(rec.seatNumber).padStart(2, '0')}`,
+        seatLabel: `Seat #${String(rec.seatNumber).padStart(2, '0')}`,
       }));
   }, [cloudSeats]);
 
   const verifiedAuthor: VerifiedAuthorIdentity | null = useMemo(() => {
-    const unlockedSeats = cloudSeats.filter((rec) => Boolean(savedPinMap[rec.id]));
+    const unlockedSeats = cloudSeats.filter(
+      (rec) => rec.grade === primaryRoomId && Boolean(savedPinMap[rec.id])
+    );
     if (unlockedSeats.length > 0) {
       const chosen =
         (preferredAuthorSeatId
           ? unlockedSeats.find((rec) => rec.id === preferredAuthorSeatId)
-          : undefined) ??
-        unlockedSeats.find((rec) => rec.grade === activeGrade) ??
-        unlockedSeats[0];
+          : undefined) ?? unlockedSeats[0];
 
       if (chosen) {
         return {
           displayName: chosen.profile.fullName,
           seatId: chosen.id,
-          seatLabel: `${chosen.grade === 'grade10' ? 'G10' : 'G12'} Seat #${String(chosen.seatNumber).padStart(2, '0')}`,
+          seatLabel: `Seat #${String(chosen.seatNumber).padStart(2, '0')}`,
           pinHash: savedPinMap[chosen.id],
         };
       }
@@ -458,7 +455,7 @@ export default function App() {
     }
 
     return null;
-  }, [cloudSeats, savedPinMap, preferredAuthorSeatId, activeGrade, isAdminMode, activeGroup]);
+  }, [cloudSeats, savedPinMap, preferredAuthorSeatId, isAdminMode, activeGroup]);
 
   const searchMatchCount = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -549,41 +546,17 @@ export default function App() {
     [isPortraitPhone]
   );
 
-  // Auto-hide browser address bar on first tap when arriving via direct ?code= link,
-  // and always exit fullscreen when on the homepage (lobby) so address bar appears there.
+  // Always exit fullscreen if the user manually entered fullscreen and returns to the lobby
   useEffect(() => {
     if (viewMode === 'lobby') {
-      classroomAutoFsAttemptedRef.current = false;
       void exitClassroomFullscreen();
-      return;
     }
-
-    if (!canFullscreen || isFullscreen || classroomAutoFsAttemptedRef.current) {
-      return;
-    }
-
-    const handleFirstClassroomInteraction = (e: MouseEvent) => {
-      if (classroomAutoFsAttemptedRef.current) return;
-      const target = e.target as HTMLElement | null;
-      if (target) {
-        if (target.closest('[aria-label="Back to school lobby"]')) return;
-        if (target.closest('input, textarea, select')) return;
-      }
-      classroomAutoFsAttemptedRef.current = true;
-      void enterClassroomFullscreen();
-    };
-
-    window.addEventListener('click', handleFirstClassroomInteraction, { capture: true, once: true });
-    return () => {
-      window.removeEventListener('click', handleFirstClassroomInteraction, { capture: true });
-    };
-  }, [viewMode, canFullscreen, isFullscreen, enterClassroomFullscreen, exitClassroomFullscreen]);
+  }, [viewMode, exitClassroomFullscreen]);
 
   // ============================================================================
   // Lobby & Navigation Handlers
   // ============================================================================
   const handleReturnToLobby = () => {
-    classroomAutoFsAttemptedRef.current = false;
     void exitClassroomFullscreen();
     clearAllSessionSeatPins();
     setSavedPinMap({});
@@ -603,14 +576,9 @@ export default function App() {
   };
 
   const handleJoinByCode = async (code: string): Promise<string | null> => {
-    // Request fullscreen synchronously inside the user click/submit gesture to hide the address bar
-    classroomAutoFsAttemptedRef.current = true;
-    void enterClassroomFullscreen();
     try {
       const found = await lookupGroupByInviteCode(code);
       if (!found || !found.groupId) {
-        classroomAutoFsAttemptedRef.current = false;
-        void exitClassroomFullscreen();
         return `No school classroom found with invite code ${code}. Double-check the 5 digits.`;
       }
       // Joining via 5-digit invite code starts in Student Mode so students (or admins previewing) see locked seats
@@ -622,24 +590,24 @@ export default function App() {
         groupId: found.groupId,
         inviteCode: found.code,
         schoolName: found.schoolName,
+        classroomName: found.classroomName,
         batchYear: found.batchYear,
       });
       setRecentGroups(getRecentGroups());
       setActiveGroupId(found.groupId);
-      setActiveGrade('grade10');
       setViewMode('cloud');
-      pushToast(`Entered ${found.schoolName}`);
+      pushToast(
+        found.classroomName
+          ? `Entered ${found.schoolName} — ${found.classroomName}`
+          : `Entered ${found.schoolName}`
+      );
       return null;
     } catch {
-      classroomAutoFsAttemptedRef.current = false;
-      void exitClassroomFullscreen();
       return 'Unable to reach the classroom server right now. Please try again.';
     }
   };
 
   const handleOpenGroup = (groupId: string, entryMode: 'student' | 'admin') => {
-    classroomAutoFsAttemptedRef.current = true;
-    void enterClassroomFullscreen();
     if (entryMode === 'student') {
       clearAllSessionSeatPins();
       setSavedPinMap({});
@@ -647,7 +615,6 @@ export default function App() {
     window.sessionStorage.setItem(`batchverse_entry_mode_${groupId}`, entryMode);
     setCloudEntryMode(entryMode);
     setActiveGroupId(groupId);
-    setActiveGrade('grade10');
     setViewMode('cloud');
   };
 
@@ -684,50 +651,39 @@ export default function App() {
     pushToast('Signed out', 'info');
   };
 
-  const handleCreateGroup = async (schoolName: string, batchYear: string) => {
+  const handleCreateGroup = async (
+    schoolName: string,
+    classroomName: string,
+    batchYear: string
+  ) => {
     if (!adminUser) {
       throw new Error('Please sign in with Google first.');
     }
-    classroomAutoFsAttemptedRef.current = true;
-    void enterClassroomFullscreen();
-    try {
-      const created = await createSchoolGroup({
-        schoolName,
-        batchYear,
-        adminUser,
-      });
-      saveRecentGroup({
-        groupId: created.id,
-        inviteCode: created.inviteCode,
-        schoolName: created.schoolName,
-        batchYear: created.batchYear,
-      });
-      setRecentGroups(getRecentGroups());
-      window.sessionStorage.setItem(`batchverse_entry_mode_${created.id}`, 'admin');
-      setCloudEntryMode('admin');
-      setActiveGroupId(created.id);
-      setActiveGrade('grade10');
-      setViewMode('cloud');
-      setShowInviteModal(true);
-      pushToast(`Group created! 5-digit Invite Code: ${created.inviteCode}`);
-    } catch (error) {
-      classroomAutoFsAttemptedRef.current = false;
-      void exitClassroomFullscreen();
-      throw error;
-    }
+    const created = await createSchoolGroup({
+      schoolName,
+      classroomName,
+      batchYear,
+      adminUser,
+    });
+    saveRecentGroup({
+      groupId: created.id,
+      inviteCode: created.inviteCode,
+      schoolName: created.schoolName,
+      classroomName: created.classroomName,
+      batchYear: created.batchYear,
+    });
+    setRecentGroups(getRecentGroups());
+    window.sessionStorage.setItem(`batchverse_entry_mode_${created.id}`, 'admin');
+    setCloudEntryMode('admin');
+    setActiveGroupId(created.id);
+    setViewMode('cloud');
+    setShowInviteModal(true);
+    pushToast(`Classroom created! 5-digit Invite Code: ${created.inviteCode}`);
   };
 
   // ============================================================================
   // Classroom Action Handlers
   // ============================================================================
-  const handleSelectGrade = (grade: GradeId) => {
-    setActiveGrade(grade);
-    setClaimingSeatId(null);
-    setInspectingSeatId(null);
-    setMovingSeatId(null);
-    setInspectingTeacherId(null);
-  };
-
   const handleSaveSeat = async (
     seatId: string,
     profile: StudentProfile,
@@ -743,7 +699,7 @@ export default function App() {
       }
       const { pinHash } = await claimCloudSeat({
         groupId: activeGroupId,
-        grade: activeGrade,
+        grade: primaryRoomId,
         seatNumber: seat.seatNumber,
         profile,
         pin4Digits,
@@ -830,7 +786,7 @@ export default function App() {
       const existingPinHash = savedPinMap[fromSeatId] ?? null;
       const { toSeatId: newId, generatedAdminPin } = await moveCloudSeat({
         groupId: activeGroupId,
-        grade: activeGrade,
+        grade: primaryRoomId,
         fromSeatId,
         toSeatNumber: targetSeat.seatNumber,
         profile: sourceSeat.occupant,
@@ -973,7 +929,7 @@ export default function App() {
 
   const handleSaveChalkboard = async (config: ChalkboardConfig) => {
     if (!activeGroupId) return;
-    await updateCloudChalkboard(activeGroupId, activeGrade, config);
+    await updateCloudChalkboard(activeGroupId, primaryRoomId, config);
     setShowChalkboardModal(false);
     pushToast('Chalkboard updated!');
   };
@@ -985,7 +941,7 @@ export default function App() {
     if (!activeGroupId) return;
     await saveCloudTeacher({
       groupId: activeGroupId,
-      grade: activeGrade,
+      grade: primaryRoomId,
       teacherInput,
       existingId,
     });
@@ -1042,22 +998,20 @@ export default function App() {
 
   const handleAddDeskRow = async () => {
     if (!activeGroupId || !activeGroup) return;
-    const currentCount =
-      activeGrade === 'grade10' ? activeGroup.grade10SeatCount : activeGroup.grade12SeatCount;
+    const currentCount = activeGroup.grade10SeatCount;
     if (currentCount >= 80) {
       pushToast('Maximum 80 seats (20 benches) reached for this classroom.', 'info');
       return;
     }
-    await updateCloudSeatCount(activeGroupId, activeGrade, currentCount + 4);
+    await updateCloudSeatCount(activeGroupId, primaryRoomId, currentCount + 4);
     pushToast('Added 4 new seats (1 bench row)');
   };
 
   const handleRemoveDeskRow = async () => {
     if (!activeGroupId || !activeGroup) return;
-    const currentCount =
-      activeGrade === 'grade10' ? activeGroup.grade10SeatCount : activeGroup.grade12SeatCount;
+    const currentCount = activeGroup.grade10SeatCount;
     if (currentCount <= 8) return;
-    await updateCloudSeatCount(activeGroupId, activeGrade, currentCount - 4);
+    await updateCloudSeatCount(activeGroupId, primaryRoomId, currentCount - 4);
     pushToast('Removed last bench row', 'info');
   };
 
@@ -1067,6 +1021,7 @@ export default function App() {
       groupId: activeGroup.id,
       oldCode: activeGroup.inviteCode,
       schoolName: activeGroup.schoolName,
+      classroomName: activeGroup.classroomName,
       batchYear: activeGroup.batchYear,
       adminUid: adminUser.uid,
     });
@@ -1227,8 +1182,6 @@ export default function App() {
         {classroomLayout === '3d' && !(cloudLoading && !activeGroup) ? (
           <Classroom3DView
             classroom={currentClassroom}
-            activeGrade={activeGrade}
-            onSelectGrade={handleSelectGrade}
             activeGroup={activeGroup}
             isAdminMode={isAdminMode}
             canEnableAdmin={isGroupOwner && !isAdminMode}
@@ -1259,8 +1212,6 @@ export default function App() {
         ) : (
           <>
             <Header
-              activeGrade={activeGrade}
-              onSelectGrade={handleSelectGrade}
               classroom={currentClassroom}
               activeGroup={activeGroup}
               adminUser={adminUser}
@@ -1295,7 +1246,7 @@ export default function App() {
         {claimingSeat && (
           <ClaimSeatModal
             seat={claimingSeat.seat}
-            gradeLabel={gradeShortLabel}
+            gradeLabel={classroomShortLabel}
             zoneLabel={claimingSeat.zoneLabel}
             onClose={() => setClaimingSeatId(null)}
             onSave={handleSaveSeat}
@@ -1306,7 +1257,7 @@ export default function App() {
           <StudentIdModal
             seat={inspectingSeat.seat}
             graffitiNotes={cloudSeatGraffiti}
-            gradeShortLabel={gradeShortLabel}
+            gradeShortLabel={classroomShortLabel}
             zoneLabel={inspectingSeat.zoneLabel}
             canModifySeat={canModifySeat(inspectingSeat.seat.id)}
             isAdmin={isAdminMode}

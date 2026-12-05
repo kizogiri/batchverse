@@ -22,7 +22,8 @@ export function InviteCodeModal({
   const [busy, setBusy] = useState(false);
 
   const shareUrl = `${window.location.origin}${window.location.pathname}?code=${group.inviteCode}`;
-  const whatsappText = `Join our ${group.schoolName} (${group.batchYear}) Virtual Classroom on BatchVerse! Claim your old bench seat using 5-digit invite code ${group.inviteCode}: ${shareUrl}`;
+  const groupSubtitle = [group.classroomName, group.batchYear].filter(Boolean).join(' · ');
+  const whatsappText = `Join our ${group.schoolName}${groupSubtitle ? ` (${groupSubtitle})` : ''} Virtual Classroom on BatchVerse! Claim your bench seat using 5-digit invite code ${group.inviteCode}: ${shareUrl}`;
 
   const handleRegenerate = async () => {
     setBusy(true);
@@ -68,7 +69,9 @@ export function InviteCodeModal({
 
             <div>
               <p className="text-[11px] font-mono text-emerald-200/85 pr-8 @md:pr-0">
-                {group.schoolName} · {group.batchYear}
+                {[group.schoolName, group.classroomName, group.batchYear]
+                  .filter(Boolean)
+                  .join(' · ')}
               </p>
               <h2
                 id="invite-code-modal-title"

@@ -96,11 +96,12 @@ service cloud.firestore {
           'grade10Chalkboard', 'grade12Chalkboard', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'schoolName', 'batchYear', 'inviteCode', 'adminUid', 'adminName',
+          'schoolName', 'classroomName', 'batchYear', 'inviteCode', 'adminUid', 'adminName',
           'isLocked', 'grade10SeatCount', 'grade12SeatCount',
           'grade10Chalkboard', 'grade12Chalkboard', 'createdAt', 'updatedAt'
         ])
         && data.schoolName is string && data.schoolName.size() >= 2 && data.schoolName.size() <= 100
+        && isOptionalString(data, 'classroomName', 60)
         && data.batchYear is string && data.batchYear.size() >= 2 && data.batchYear.size() <= 40
         && isValidInviteCode(data.inviteCode)
         && isValidId(data.adminUid)
@@ -116,11 +117,12 @@ service cloud.firestore {
 
     function isValidInviteCodeDoc(data, code) {
       return data.keys().hasAll(['code', 'groupId', 'schoolName', 'batchYear', 'adminUid', 'createdAt'])
-        && data.keys().hasOnly(['code', 'groupId', 'schoolName', 'batchYear', 'adminUid', 'createdAt'])
+        && data.keys().hasOnly(['code', 'groupId', 'schoolName', 'classroomName', 'batchYear', 'adminUid', 'createdAt'])
         && data.code == code
         && isValidInviteCode(data.code)
         && isValidId(data.groupId)
         && data.schoolName is string && data.schoolName.size() >= 2 && data.schoolName.size() <= 100
+        && isOptionalString(data, 'classroomName', 60)
         && data.batchYear is string && data.batchYear.size() >= 2 && data.batchYear.size() <= 40
         && isValidId(data.adminUid)
         && data.createdAt is timestamp;
@@ -258,7 +260,7 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'schoolName', 'batchYear', 'inviteCode', 'isLocked',
+          'schoolName', 'classroomName', 'batchYear', 'inviteCode', 'isLocked',
           'grade10SeatCount', 'grade12SeatCount',
           'grade10Chalkboard', 'grade12Chalkboard', 'updatedAt'
         ]);

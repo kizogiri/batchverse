@@ -131,7 +131,7 @@ export function ClaimSeatModal({
               className="text-base @md:text-lg font-semibold text-white leading-tight"
               style={{ fontFamily: 'var(--font-display)' }}
             >
-              {isEditing ? 'Edit Your Alumni Desk' : 'Claim This Classroom Desk'}
+              {isEditing ? 'Edit Your Classroom Desk' : 'Claim This Classroom Desk'}
             </h2>
           </div>
           <button
@@ -154,7 +154,7 @@ export function ClaimSeatModal({
               } flex items-center gap-3.5 p-3 rounded-xl bg-stone-50 border border-stone-200/80`}
             >
               <Avatar
-                name={fullName.trim() || 'Alumni'}
+                name={fullName.trim() || 'Student'}
                 photoUrl={photoUrl}
                 sizeClass="w-16 h-16"
                 textClass="text-lg"

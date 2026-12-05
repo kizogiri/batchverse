@@ -78,10 +78,12 @@ async function reserveUniqueInviteCode(): Promise<string> {
 
 export async function createSchoolGroup(params: {
   schoolName: string;
+  classroomName?: string;
   batchYear: string;
   adminUser: User;
 }): Promise<SchoolGroupDoc> {
   const schoolName = clampString(params.schoolName, 100);
+  const classroomName = clampString(params.classroomName, 60);
   const batchYear = clampString(params.batchYear, 40);
   const adminName = clampString(
     params.adminUser.displayName || params.adminUser.email || 'Group Admin',
@@ -91,15 +93,13 @@ export async function createSchoolGroup(params: {
 
   try {
     const inviteCode = await reserveUniqueInviteCode();
-    const grade10Chalkboard: ChalkboardConfig = {
-      title: `${schoolName} — Grade 10`,
+    const chalkboardTitle = classroomName
+      ? clampString(`${schoolName} — ${classroomName}`, 120)
+      : schoolName;
+    const primaryChalkboard: ChalkboardConfig = {
+      title: chalkboardTitle,
       year: batchYear,
-      announcement: `Welcome back! Share invite code ${inviteCode} with classmates so everyone can claim their desk.`,
-    };
-    const grade12Chalkboard: ChalkboardConfig = {
-      title: `${schoolName} — Grade 12`,
-      year: batchYear,
-      announcement: `Welcome back! Claim your Grade 12 seat and drop your updated city, profession, and contact links.`,
+      announcement: `Welcome to our virtual classroom! Share invite code ${inviteCode} with classmates so everyone can claim their desk.`,
     };
 
     const batch = writeBatch(db);
@@ -108,6 +108,7 @@ export async function createSchoolGroup(params: {
 
     batch.set(groupRef, {
       schoolName,
+      ...(classroomName ? { classroomName } : {}),
       batchYear,
       inviteCode,
       adminUid: params.adminUser.uid,
@@ -115,8 +116,8 @@ export async function createSchoolGroup(params: {
       isLocked: false,
       grade10SeatCount: 20,
       grade12SeatCount: 20,
-      grade10Chalkboard,
-      grade12Chalkboard,
+      grade10Chalkboard: primaryChalkboard,
+      grade12Chalkboard: primaryChalkboard,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -125,6 +126,7 @@ export async function createSchoolGroup(params: {
       code: inviteCode,
       groupId,
       schoolName,
+      ...(classroomName ? { classroomName } : {}),
       batchYear,
       adminUid: params.adminUser.uid,
       createdAt: serverTimestamp(),
@@ -135,6 +137,7 @@ export async function createSchoolGroup(params: {
     return {
       id: groupId,
       schoolName,
+      classroomName: classroomName || undefined,
       batchYear,
       inviteCode,
       adminUid: params.adminUser.uid,
@@ -142,8 +145,8 @@ export async function createSchoolGroup(params: {
       isLocked: false,
       grade10SeatCount: 20,
       grade12SeatCount: 20,
-      grade10Chalkboard,
-      grade12Chalkboard,
+      grade10Chalkboard: primaryChalkboard,
+      grade12Chalkboard: primaryChalkboard,
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, `groups/${groupId}`);
@@ -153,6 +156,7 @@ export async function createSchoolGroup(params: {
 export async function lookupGroupByInviteCode(code: string): Promise<{
   groupId: string;
   schoolName: string;
+  classroomName?: string;
   batchYear: string;
   code: string;
 } | null> {
@@ -166,7 +170,8 @@ export async function lookupGroupByInviteCode(code: string): Promise<{
     return {
       code: String(data.code ?? cleanCode),
       groupId: String(data.groupId ?? ''),
-      schoolName: String(data.schoolName ?? 'BatchVerse School'),
+      schoolName: String(data.schoolName ?? 'BatchVerse Classroom'),
+      classroomName: data.classroomName ? String(data.classroomName) : undefined,
       batchYear: String(data.batchYear ?? ''),
     };
   } catch (error) {
@@ -189,6 +194,7 @@ export function subscribeAdminGroups(
         return {
           id: d.id,
           schoolName: String(data.schoolName ?? ''),
+          classroomName: data.classroomName ? String(data.classroomName) : undefined,
           batchYear: String(data.batchYear ?? ''),
           inviteCode: String(data.inviteCode ?? ''),
           adminUid: String(data.adminUid ?? ''),
@@ -232,6 +238,7 @@ export function subscribeToGroup(
       onData({
         id: snap.id,
         schoolName: String(data.schoolName ?? ''),
+        classroomName: data.classroomName ? String(data.classroomName) : undefined,
         batchYear: String(data.batchYear ?? ''),
         inviteCode: String(data.inviteCode ?? ''),
         adminUid: String(data.adminUid ?? ''),
@@ -885,10 +892,12 @@ export async function regenerateInviteCode(params: {
   groupId: string;
   oldCode: string;
   schoolName: string;
+  classroomName?: string;
   batchYear: string;
   adminUid: string;
 }): Promise<string> {
-  const { groupId, oldCode, schoolName, batchYear, adminUid } = params;
+  const { groupId, oldCode, schoolName, classroomName, batchYear, adminUid } = params;
+  const cleanClassroom = clampString(classroomName, 60);
   const path = `groups/${groupId}`;
   try {
     const newCode = await reserveUniqueInviteCode();
@@ -900,6 +909,7 @@ export async function regenerateInviteCode(params: {
       code: newCode,
       groupId,
       schoolName: clampString(schoolName, 100),
+      ...(cleanClassroom ? { classroomName: cleanClassroom } : {}),
       batchYear: clampString(batchYear, 40),
       adminUid,
       createdAt: serverTimestamp(),

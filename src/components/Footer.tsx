@@ -32,8 +32,8 @@ export function Footer({ activeGroup, wide = false }: FooterProps) {
             </span>
             <span className="text-stone-500 truncate">
               {activeGroup
-                ? `${activeGroup.schoolName} (${activeGroup.batchYear})`
-                : 'Grade 10 & Grade 12 Virtual Classrooms'}
+                ? `${activeGroup.schoolName}${activeGroup.classroomName ? ` — ${activeGroup.classroomName}` : ''} (${activeGroup.batchYear})`
+                : 'Virtual Classrooms for Every Batch & Class'}
             </span>
           </div>
         </div>
