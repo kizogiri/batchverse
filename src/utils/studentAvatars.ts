@@ -401,6 +401,281 @@ const RAW_AVATAR_SPECS: { id: string; label: string; svg: string }[] = [
   },
 ];
 
+const RAW_TEACHER_AVATAR_SPECS: Array<{ id: string; label: string; svg: string }> = [
+  {
+    id: 'teacher_professor',
+    label: 'Professor',
+    svg: `
+      <rect width="120" height="120" fill="#EAE4D8"/>
+      <circle cx="96" cy="24" r="20" fill="#DCD2C0" opacity="0.8"/>
+      <!-- Tweed Blazer & Shirt -->
+      <path d="M16 122 C19 92 38 82 60 82 C82 82 101 92 104 122 Z" fill="#5D493A"/>
+      <path d="M46 82 L60 112 L74 82 Z" fill="#F8F4EC"/>
+      <path d="M40 84 L51 112 L43 122 L33 96 Z" fill="#4A382B"/>
+      <path d="M80 84 L69 112 L77 122 L87 96 Z" fill="#4A382B"/>
+      <!-- Burgundy Bowtie -->
+      <path d="M51 87 L60 91 L51 95 Z" fill="#8E2B36"/>
+      <path d="M69 87 L60 91 L69 95 Z" fill="#8E2B36"/>
+      <circle cx="60" cy="91" r="2.6" fill="#6F1F28"/>
+      <!-- Neck -->
+      <rect x="52" y="71" width="16" height="14" rx="6" fill="#E3B694"/>
+      <!-- Ears -->
+      <circle cx="36" cy="54" r="5.5" fill="#E3B694"/>
+      <circle cx="84" cy="54" r="5.5" fill="#E3B694"/>
+      <!-- Head -->
+      <rect x="37" y="29" width="46" height="48" rx="20" fill="#F0C6A5"/>
+      <!-- Distinguished Silver-Streaked Hair -->
+      <path d="M35 48 C34 24 46 18 60 18 C74 18 86 24 85 48 C81 36 74 30 60 30 C46 30 39 36 35 48 Z" fill="#6D7278"/>
+      <path d="M42 25 Q60 20 77 26" fill="none" stroke="#B7BEC6" stroke-width="3" stroke-linecap="round"/>
+      <!-- Neat Beard & Mustache -->
+      <path d="M41 62 C41 75 50 79 60 79 C70 79 79 75 79 62 C74 68 68 70 60 70 C52 70 46 68 41 62 Z" fill="#6D7278"/>
+      <path d="M51 62 Q60 59 69 62" fill="none" stroke="#595E64" stroke-width="3.2" stroke-linecap="round"/>
+      <!-- Round Academic Glasses -->
+      <circle cx="49" cy="52" r="7.5" fill="#FFFFFF" fill-opacity="0.28" stroke="#3B2E26" stroke-width="2.1"/>
+      <circle cx="71" cy="52" r="7.5" fill="#FFFFFF" fill-opacity="0.28" stroke="#3B2E26" stroke-width="2.1"/>
+      <line x1="56.5" y1="52" x2="63.5" y2="52" stroke="#3B2E26" stroke-width="2"/>
+      <!-- Eyes & Warm Smile -->
+      <circle cx="49" cy="52" r="2.4" fill="#231D1A"/>
+      <circle cx="71" cy="52" r="2.4" fill="#231D1A"/>
+      <path d="M55 66 Q60 69.5 65 66" fill="none" stroke="#F0C6A5" stroke-width="2" stroke-linecap="round"/>
+    `,
+  },
+  {
+    id: 'teacher_mentor',
+    label: 'Mentor',
+    svg: `
+      <rect width="120" height="120" fill="#DDECE4"/>
+      <circle cx="24" cy="26" r="20" fill="#C6DFD2" opacity="0.8"/>
+      <!-- Classic Bun -->
+      <circle cx="60" cy="18" r="12" fill="#2D231F"/>
+      <path d="M50 22 Q60 15 70 22" fill="none" stroke="#D9A441" stroke-width="2.4" stroke-linecap="round"/>
+      <!-- Emerald Cardigan & Cream Blouse -->
+      <path d="M18 122 C21 92 38 82 60 82 C82 82 99 92 102 122 Z" fill="#1E4D3D"/>
+      <path d="M47 83 L73 83 L67 122 L53 122 Z" fill="#FDF8EE"/>
+      <!-- Pearl Necklace -->
+      <circle cx="49" cy="87" r="2.3" fill="#FFFDF8"/>
+      <circle cx="54.5" cy="90" r="2.3" fill="#FFFDF8"/>
+      <circle cx="60" cy="91" r="2.4" fill="#FFFDF8"/>
+      <circle cx="65.5" cy="90" r="2.3" fill="#FFFDF8"/>
+      <circle cx="71" cy="87" r="2.3" fill="#FFFDF8"/>
+      <!-- Neck -->
+      <rect x="53" y="72" width="14" height="13" rx="5" fill="#B57B56"/>
+      <!-- Ears & Studs -->
+      <circle cx="36" cy="55" r="5" fill="#B57B56"/>
+      <circle cx="84" cy="55" r="5" fill="#B57B56"/>
+      <circle cx="36" cy="59" r="1.8" fill="#F3D078"/>
+      <circle cx="84" cy="59" r="1.8" fill="#F3D078"/>
+      <!-- Head -->
+      <rect x="37" y="30" width="46" height="47" rx="21" fill="#C68A63"/>
+      <!-- Swept Hair -->
+      <path d="M35 50 C35 27 46 21 60 21 C74 21 85 27 85 50 C78 36 69 32 60 33 C51 32 42 36 35 50 Z" fill="#2D231F"/>
+      <!-- Brows, Eyes & Kind Smile -->
+      <path d="M44 47 Q49 44.5 54 47" fill="none" stroke="#2D231F" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M66 47 Q71 44.5 76 47" fill="none" stroke="#2D231F" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="49" cy="53" r="2.6" fill="#221915"/>
+      <circle cx="71" cy="53" r="2.6" fill="#221915"/>
+      <circle cx="43" cy="60" r="3.5" fill="#D98377" opacity="0.35"/>
+      <circle cx="77" cy="60" r="3.5" fill="#D98377" opacity="0.35"/>
+      <path d="M53 64 Q60 70 67 64" fill="none" stroke="#6E3524" stroke-width="2.4" stroke-linecap="round"/>
+    `,
+  },
+  {
+    id: 'teacher_math',
+    label: 'Math Prof',
+    svg: `
+      <rect width="120" height="120" fill="#E3EAF4"/>
+      <circle cx="96" cy="96" r="22" fill="#CEDBEF" opacity="0.8"/>
+      <!-- Sweater Vest & Collared Shirt -->
+      <path d="M17 122 C20 92 38 82 60 82 C82 82 100 92 103 122 Z" fill="#2B4570"/>
+      <path d="M47 82 L60 98 L73 82 Z" fill="#FFFFFF"/>
+      <path d="M56 89 L64 89 L62 108 L58 108 Z" fill="#B84A39"/>
+      <!-- Neck -->
+      <rect x="52" y="71" width="16" height="14" rx="6" fill="#C9926A"/>
+      <!-- Ears -->
+      <circle cx="36" cy="54" r="5.5" fill="#C9926A"/>
+      <circle cx="84" cy="54" r="5.5" fill="#C9926A"/>
+      <!-- Head -->
+      <rect x="37" y="29" width="46" height="48" rx="19" fill="#D9A279"/>
+      <!-- Neatly Parted Hair -->
+      <path d="M36 47 C36 25 48 19 61 19 C75 19 85 26 84 47 C79 35 71 31 58 31 C48 31 41 36 36 47 Z" fill="#272424"/>
+      <!-- Rectangular Glasses -->
+      <rect x="41" y="46" width="16" height="11" rx="3" fill="#FFFFFF" fill-opacity="0.3" stroke="#1E293B" stroke-width="2.1"/>
+      <rect x="63" y="46" width="16" height="11" rx="3" fill="#FFFFFF" fill-opacity="0.3" stroke="#1E293B" stroke-width="2.1"/>
+      <line x1="57" y1="51" x2="63" y2="51" stroke="#1E293B" stroke-width="2"/>
+      <!-- Eyes, Mustache & Smile -->
+      <circle cx="49" cy="51.5" r="2.4" fill="#1F1917"/>
+      <circle cx="71" cy="51.5" r="2.4" fill="#1F1917"/>
+      <path d="M50 62 Q60 58.5 70 62" fill="none" stroke="#272424" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M55 67 Q60 70.5 65 67" fill="none" stroke="#7A442B" stroke-width="2.2" stroke-linecap="round"/>
+    `,
+  },
+  {
+    id: 'teacher_science',
+    label: 'Science',
+    svg: `
+      <rect width="120" height="120" fill="#DDF0EF"/>
+      <circle cx="24" cy="96" r="22" fill="#C2E3E1" opacity="0.8"/>
+      <!-- White Lab Coat & Teal Shirt -->
+      <path d="M16 122 C19 92 38 82 60 82 C82 82 101 92 104 122 Z" fill="#FAFBF9"/>
+      <path d="M47 83 L73 83 L67 122 L53 122 Z" fill="#1D6F72"/>
+      <path d="M44 83 L54 114 L46 122 L38 96 Z" fill="#E6ECEB"/>
+      <path d="M76 83 L66 114 L74 122 L82 96 Z" fill="#E6ECEB"/>
+      <!-- Pocket Pen Detail -->
+      <rect x="75" y="104" width="10" height="3" rx="1" fill="#CBD5E1"/>
+      <line x1="78" y1="98" x2="78" y2="104" stroke="#D97706" stroke-width="2" stroke-linecap="round"/>
+      <!-- Hair Back -->
+      <path d="M31 54 C30 28 43 20 60 20 C77 20 90 28 89 54 L90 74 L30 74 Z" fill="#3B251B"/>
+      <!-- Neck -->
+      <rect x="53" y="72" width="14" height="13" rx="5" fill="#E7BC9B"/>
+      <!-- Ears -->
+      <circle cx="36" cy="54" r="5" fill="#E7BC9B"/>
+      <circle cx="84" cy="54" r="5" fill="#E7BC9B"/>
+      <!-- Head -->
+      <rect x="37" y="30" width="46" height="47" rx="21" fill="#F4C9A8"/>
+      <!-- Swept Bangs -->
+      <path d="M36 48 C37 26 49 21 63 22 C77 23 84 32 84 48 C77 36 65 32 49 36 C42 38 38 43 36 48 Z" fill="#3B251B"/>
+      <!-- Sleek Glasses -->
+      <rect x="41" y="47" width="16" height="11" rx="5" fill="#FFFFFF" fill-opacity="0.35" stroke="#1D6F72" stroke-width="2"/>
+      <rect x="63" y="47" width="16" height="11" rx="5" fill="#FFFFFF" fill-opacity="0.35" stroke="#1D6F72" stroke-width="2"/>
+      <line x1="57" y1="52" x2="63" y2="52" stroke="#1D6F72" stroke-width="2"/>
+      <!-- Eyes & Bright Smile -->
+      <circle cx="49" cy="52.5" r="2.4" fill="#231D1A"/>
+      <circle cx="71" cy="52.5" r="2.4" fill="#231D1A"/>
+      <path d="M53 64 Q60 70 67 64" fill="none" stroke="#8C4838" stroke-width="2.4" stroke-linecap="round"/>
+    `,
+  },
+  {
+    id: 'teacher_literature',
+    label: 'Literature',
+    svg: `
+      <rect width="120" height="120" fill="#F5E9D6"/>
+      <circle cx="95" cy="26" r="21" fill="#E9D6B9" opacity="0.8"/>
+      <!-- Hair Back (Shoulder Waves) -->
+      <path d="M29 56 C28 28 42 19 60 19 C78 19 92 28 91 56 L92 84 L28 84 Z" fill="#6E3B25"/>
+      <!-- Forest Sweater -->
+      <path d="M18 122 C21 92 38 82 60 82 C82 82 99 92 102 122 Z" fill="#28463B"/>
+      <!-- Warm Mustard Scarf -->
+      <path d="M40 82 Q60 95 80 82 L76 96 Q60 104 44 96 Z" fill="#D49535"/>
+      <path d="M62 92 L74 92 L72 122 L60 122 Z" fill="#C28326"/>
+      <!-- Neck -->
+      <rect x="53" y="71" width="14" height="13" rx="5" fill="#EBBF9E"/>
+      <!-- Ears -->
+      <circle cx="36" cy="54" r="5" fill="#EBBF9E"/>
+      <circle cx="84" cy="54" r="5" fill="#EBBF9E"/>
+      <!-- Head -->
+      <rect x="37" y="30" width="46" height="47" rx="21" fill="#F7CEAE"/>
+      <!-- Side-swept Auburn Hair -->
+      <path d="M36 48 C37 26 51 20 65 22 C79 23 84 33 84 48 C76 35 64 32 48 36 C41 38 38 43 36 48 Z" fill="#6E3B25"/>
+      <!-- Tortoiseshell Round Glasses -->
+      <circle cx="49" cy="53" r="7.2" fill="#FFFFFF" fill-opacity="0.25" stroke="#7A4422" stroke-width="2.1"/>
+      <circle cx="71" cy="53" r="7.2" fill="#FFFFFF" fill-opacity="0.25" stroke="#7A4422" stroke-width="2.1"/>
+      <line x1="56.2" y1="53" x2="63.8" y2="53" stroke="#7A4422" stroke-width="2"/>
+      <!-- Eyes & Gentle Smile -->
+      <circle cx="49" cy="53" r="2.4" fill="#2A1E1A"/>
+      <circle cx="71" cy="53" r="2.4" fill="#2A1E1A"/>
+      <circle cx="43" cy="60" r="3.4" fill="#E39589" opacity="0.4"/>
+      <circle cx="77" cy="60" r="3.4" fill="#E39589" opacity="0.4"/>
+      <path d="M54 65 Q60 69.5 66 65" fill="none" stroke="#8C4A3B" stroke-width="2.3" stroke-linecap="round"/>
+    `,
+  },
+  {
+    id: 'teacher_coach',
+    label: 'Coach',
+    svg: `
+      <rect width="120" height="120" fill="#F4E2DB"/>
+      <circle cx="24" cy="26" r="21" fill="#E7CDC2" opacity="0.8"/>
+      <!-- Athletic Collared Polo -->
+      <path d="M16 122 C19 91 38 82 60 82 C82 82 101 91 104 122 Z" fill="#1E3A2F"/>
+      <path d="M46 82 L60 95 L74 82 L69 98 L60 93 L51 98 Z" fill="#C8533B"/>
+      <!-- Whistle Lanyard -->
+      <path d="M49 84 L59 109 L71 84" fill="none" stroke="#EAB308" stroke-width="2.2"/>
+      <rect x="55" y="108" width="9" height="6" rx="3" fill="#CBD5E1"/>
+      <circle cx="62" cy="111" r="2" fill="#94A3B8"/>
+      <!-- Neck -->
+      <rect x="51" y="71" width="18" height="14" rx="6" fill="#8A573B"/>
+      <!-- Ears -->
+      <circle cx="36" cy="55" r="5.5" fill="#8A573B"/>
+      <circle cx="84" cy="55" r="5.5" fill="#8A573B"/>
+      <!-- Head -->
+      <rect x="37" y="30" width="46" height="47" rx="19" fill="#9B6446"/>
+      <!-- Short Cropped Hair -->
+      <path d="M36 45 C36 25 47 20 60 20 C73 20 84 25 84 45 C78 36 70 33 60 33 C50 33 42 36 36 45 Z" fill="#1F1917"/>
+      <!-- Eyes, Brows & Energetic Grin -->
+      <path d="M43 47 L54 46" stroke="#1F1917" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M66 46 L77 47" stroke="#1F1917" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="49" cy="53" r="2.7" fill="#1A1412"/>
+      <circle cx="71" cy="53" r="2.7" fill="#1A1412"/>
+      <path d="M51 63 Q60 72 69 63 Z" fill="#FFFDF9"/>
+      <path d="M51 63 Q60 72 69 63" fill="none" stroke="#4D2A1A" stroke-width="2" stroke-linecap="round"/>
+    `,
+  },
+  {
+    id: 'teacher_principal',
+    label: 'Principal',
+    svg: `
+      <rect width="120" height="120" fill="#E6E7EC"/>
+      <circle cx="96" cy="24" r="20" fill="#D5D7E0" opacity="0.8"/>
+      <!-- Tailored Charcoal Blazer -->
+      <path d="M16 122 C19 92 38 82 60 82 C82 82 101 92 104 122 Z" fill="#2A303B"/>
+      <path d="M47 82 L60 112 L73 82 Z" fill="#FFFFFF"/>
+      <!-- Gold Tie & Lapel Pin -->
+      <path d="M56 85 L64 85 L62.5 112 L60 116 L57.5 112 Z" fill="#C9922B"/>
+      <circle cx="76" cy="101" r="2.6" fill="#EAB308"/>
+      <!-- Neck -->
+      <rect x="52" y="71" width="16" height="14" rx="6" fill="#D6A683"/>
+      <!-- Ears -->
+      <circle cx="36" cy="54" r="5.5" fill="#D6A683"/>
+      <circle cx="84" cy="54" r="5.5" fill="#D6A683"/>
+      <!-- Head -->
+      <rect x="37" y="29" width="46" height="48" rx="20" fill="#E7B996"/>
+      <!-- Swept Silver Hair -->
+      <path d="M35 47 C35 23 47 17 61 17 C75 17 85 24 85 47 C79 34 70 30 58 31 C47 32 40 37 35 47 Z" fill="#A6ADB8"/>
+      <path d="M43 24 Q60 19 77 25" fill="none" stroke="#DCE1E8" stroke-width="2.6" stroke-linecap="round"/>
+      <!-- Brows, Eyes & Composed Smile -->
+      <path d="M44 47 Q49 45 54 47" fill="none" stroke="#68707D" stroke-width="2" stroke-linecap="round"/>
+      <path d="M66 47 Q71 45 76 47" fill="none" stroke="#68707D" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="49" cy="53" r="2.6" fill="#231D1A"/>
+      <circle cx="71" cy="53" r="2.6" fill="#231D1A"/>
+      <path d="M53 65 Q60 69.5 67 65" fill="none" stroke="#7E4C35" stroke-width="2.3" stroke-linecap="round"/>
+    `,
+  },
+  {
+    id: 'teacher_arts',
+    label: 'Arts',
+    svg: `
+      <rect width="120" height="120" fill="#EFE4F3"/>
+      <circle cx="24" cy="94" r="22" fill="#DFCCE8" opacity="0.8"/>
+      <!-- Terracotta Jacket & Teal Scarf -->
+      <path d="M17 122 C20 92 38 82 60 82 C82 82 100 92 103 122 Z" fill="#B6553E"/>
+      <path d="M42 82 Q60 95 78 82 L73 96 Q60 103 47 96 Z" fill="#1F6D6E"/>
+      <circle cx="53" cy="92" r="1.8" fill="#F3D078"/>
+      <circle cx="60" cy="95" r="1.8" fill="#F3D078"/>
+      <circle cx="67" cy="92" r="1.8" fill="#F3D078"/>
+      <!-- Curly Hair Back -->
+      <circle cx="34" cy="52" r="11" fill="#2A1D1B"/>
+      <circle cx="86" cy="52" r="11" fill="#2A1D1B"/>
+      <circle cx="33" cy="65" r="9" fill="#2A1D1B"/>
+      <circle cx="87" cy="65" r="9" fill="#2A1D1B"/>
+      <!-- Neck -->
+      <rect x="53" y="72" width="14" height="13" rx="5" fill="#A26B49"/>
+      <!-- Ears -->
+      <circle cx="37" cy="55" r="5" fill="#A26B49"/>
+      <circle cx="83" cy="55" r="5" fill="#A26B49"/>
+      <!-- Head -->
+      <rect x="37" y="31" width="46" height="46" rx="21" fill="#B47A56"/>
+      <!-- Artistic Tilted Beret -->
+      <path d="M31 36 C33 17 53 12 72 17 C85 20 90 28 86 35 C72 31 48 31 31 36 Z" fill="#3B2B59"/>
+      <path d="M58 14 L60 10" stroke="#3B2B59" stroke-width="3" stroke-linecap="round"/>
+      <!-- Eyes & Expressive Smile -->
+      <circle cx="49" cy="53" r="2.7" fill="#1E1715"/>
+      <circle cx="71" cy="53" r="2.7" fill="#1E1715"/>
+      <circle cx="43" cy="60" r="3.4" fill="#D98377" opacity="0.35"/>
+      <circle cx="77" cy="60" r="3.4" fill="#D98377" opacity="0.35"/>
+      <path d="M53 64 Q60 70.5 67 64" fill="none" stroke="#5A2B1D" stroke-width="2.4" stroke-linecap="round"/>
+    `,
+  },
+];
+
 export const STUDENT_AVATAR_PRESETS: StudentAvatarPreset[] = RAW_AVATAR_SPECS.map((spec) => ({
   id: spec.id,
   key: `${AVATAR_PREFIX}${spec.id}`,
@@ -408,8 +683,15 @@ export const STUDENT_AVATAR_PRESETS: StudentAvatarPreset[] = RAW_AVATAR_SPECS.ma
   dataUri: toSvgDataUri(spec.svg),
 }));
 
+export const TEACHER_AVATAR_PRESETS: StudentAvatarPreset[] = RAW_TEACHER_AVATAR_SPECS.map((spec) => ({
+  id: spec.id,
+  key: `${AVATAR_PREFIX}${spec.id}`,
+  label: spec.label,
+  dataUri: toSvgDataUri(spec.svg),
+}));
+
 const PRESET_BY_KEY = new Map<string, StudentAvatarPreset>(
-  STUDENT_AVATAR_PRESETS.map((preset) => [preset.key, preset])
+  [...STUDENT_AVATAR_PRESETS, ...TEACHER_AVATAR_PRESETS].map((preset) => [preset.key, preset])
 );
 
 export function isPresetAvatar(photoUrl?: string): boolean {
@@ -422,7 +704,7 @@ export function getPresetAvatar(photoUrl?: string): StudentAvatarPreset | undefi
 }
 
 /**
- * Resolves either a stored 2D avatar preset key (e.g. "avatar:scholar")
+ * Resolves either a stored 2D avatar preset key (e.g. "avatar:scholar", "avatar:teacher_professor")
  * or a custom uploaded photo URL/data URI into an image `src`.
  */
 export function resolveAvatarSrc(photoUrl?: string): string | undefined {

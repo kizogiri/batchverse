@@ -1,8 +1,9 @@
-import { Camera, Trash2, X } from 'lucide-react';
+import { Camera, Check, Shuffle, Trash2, X } from 'lucide-react';
 import { ChangeEvent, FormEvent, useState } from 'react';
 import { Avatar } from '@/src/components/Avatar';
 import { ChalkboardConfig, TeacherProfile } from '@/src/types/classroom';
 import { readAndResizeImageFile } from '@/src/utils/imageHelpers';
+import { TEACHER_AVATAR_PRESETS, getPresetAvatar } from '@/src/utils/studentAvatars';
 
 interface EditChalkboardModalProps {
   gradeLabel: string;
@@ -145,6 +146,16 @@ export function TeacherFormModal({
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(teacher?.photoUrl);
   const [uploadError, setUploadError] = useState('');
 
+  const selectedPreset = getPresetAvatar(photoUrl);
+
+  const handlePickRandomAvatar = () => {
+    const candidates = TEACHER_AVATAR_PRESETS.filter((preset) => preset.key !== photoUrl);
+    const pool = candidates.length > 0 ? candidates : TEACHER_AVATAR_PRESETS;
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    setUploadError('');
+    setPhotoUrl(picked.key);
+  };
+
   const handlePhotoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -210,15 +221,23 @@ export function TeacherFormModal({
             <Avatar
               name={name.trim() || 'Teacher'}
               photoUrl={photoUrl}
-              sizeClass="w-14 h-14"
-              textClass="text-base"
+              sizeClass="w-16 h-16"
+              textClass="text-lg"
+              ringClass="ring-2 ring-stone-300"
             />
-            <div className="flex-1">
-              <p className="text-xs font-semibold text-stone-800">Teacher Portrait</p>
-              <div className="flex flex-wrap items-center gap-2 mt-1.5">
-                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#1E3A2F] hover:bg-[#162C23] text-amber-50 rounded-lg cursor-pointer">
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-semibold text-stone-900">Teacher Avatar or Photo</p>
+              <p className="text-[11px] text-stone-500 mt-0.5 leading-snug truncate">
+                {selectedPreset
+                  ? `Selected avatar: ${selectedPreset.label}`
+                  : photoUrl
+                    ? 'Custom photo uploaded'
+                    : 'Pick a 2D teacher avatar below or upload a photo.'}
+              </p>
+              <div className="flex flex-wrap items-center gap-2 mt-2">
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#1E3A2F] hover:bg-[#162C23] text-amber-50 rounded-lg cursor-pointer transition-colors whitespace-nowrap">
                   <Camera className="w-3.5 h-3.5" />
-                  {photoUrl ? 'Change' : 'Upload Photo'}
+                  {photoUrl && !selectedPreset ? 'Change Photo' : 'Upload Photo'}
                   <input
                     type="file"
                     accept="image/*"
@@ -230,14 +249,95 @@ export function TeacherFormModal({
                   <button
                     type="button"
                     onClick={() => setPhotoUrl(undefined)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    Remove
+                    Clear
                   </button>
                 )}
               </div>
               {uploadError && <p className="text-xs text-rose-600 mt-1">{uploadError}</p>}
+            </div>
+          </div>
+
+          {/* Illustrative 2D Teacher Avatar Picker */}
+          <div className="pt-0.5">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <p className="text-xs font-semibold text-stone-800 whitespace-nowrap">
+                  Choose a 2D Teacher Avatar
+                </p>
+                <span aria-hidden="true" className="text-stone-300 text-xs">
+                  ·
+                </span>
+                <p className="text-[11px] text-stone-500 truncate">
+                  {selectedPreset ? selectedPreset.label : 'Optional · shows on 2D & 3D podium'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handlePickRandomAvatar}
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-stone-700 hover:text-stone-950 bg-stone-100 hover:bg-stone-200/80 rounded-lg transition-colors shrink-0 whitespace-nowrap cursor-pointer"
+              >
+                <Shuffle className="w-3 h-3" />
+                Surprise me
+              </button>
+            </div>
+
+            <div
+              role="radiogroup"
+              aria-label="Illustrative 2D teacher avatars"
+              className="grid grid-cols-4 @sm:grid-cols-8 gap-2"
+            >
+              {TEACHER_AVATAR_PRESETS.map((preset) => {
+                const isSelected = photoUrl === preset.key;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    aria-label={`${preset.label} teacher avatar`}
+                    onClick={() => {
+                      setUploadError('');
+                      setPhotoUrl(isSelected ? undefined : preset.key);
+                    }}
+                    className={`group relative flex flex-col items-center gap-1 p-1.5 rounded-xl border transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A2F] ${
+                      isSelected
+                        ? 'bg-[#1E3A2F]/8 border-[#1E3A2F] shadow-xs'
+                        : 'bg-white border-stone-200/90 hover:border-stone-400 hover:bg-stone-50'
+                    }`}
+                  >
+                    <div className="relative">
+                      <img
+                        src={preset.dataUri}
+                        alt={preset.label}
+                        referrerPolicy="no-referrer"
+                        className={`w-11 h-11 rounded-full object-cover transition-transform duration-150 ${
+                          isSelected
+                            ? 'ring-2 ring-[#1E3A2F] scale-[1.03]'
+                            : 'ring-1 ring-stone-200 group-hover:scale-105'
+                        }`}
+                      />
+                      {isSelected && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#1E3A2F] text-amber-50 flex items-center justify-center ring-2 ring-white"
+                        >
+                          <Check className="w-2.5 h-2.5 stroke-[3]" />
+                        </span>
+                      )}
+                    </div>
+                    <span
+                      className={`text-[10px] leading-tight truncate max-w-full ${
+                        isSelected ? 'font-semibold text-[#1E3A2F]' : 'font-medium text-stone-600'
+                      }`}
+                    >
+                      {preset.label}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 

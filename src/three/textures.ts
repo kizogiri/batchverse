@@ -709,7 +709,7 @@ export function createTeacherPortraitTexture(
   };
 
   let cancelAsync = () => {};
-  const photoUrl = teacher.photoUrl;
+  const photoUrl = resolveAvatarSrc(teacher.photoUrl);
   const cachedImg = photoUrl ? loadedImageCache.get(photoUrl) : null;
 
   if (cachedImg && cachedImg.complete && cachedImg.naturalWidth > 0) {

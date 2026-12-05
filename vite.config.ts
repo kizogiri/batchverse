@@ -24,7 +24,7 @@ export default defineConfig(() => {
           name: 'BatchVerse — Virtual Classroom',
           short_name: 'BatchVerse',
           description:
-            'Interactive 2.5D virtual classroom where any school or college batch can create a group, claim desks, tribute teachers at the chalkboard, and reconnect across the globe.',
+            'Interactive 3D & 2D virtual classroom platform where any school, college, or cohort can create a private room, claim desks, honor teachers, and stay connected.',
           theme_color: '#1E3A2F',
           background_color: '#F6F4EF',
           display: 'standalone',
