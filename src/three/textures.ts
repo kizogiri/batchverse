@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ChalkboardConfig, StudentSeat, TeacherProfile } from '@/src/types/classroom';
 import { formatNicknameQuoted } from '@/src/utils/nickname';
+import { resolveAvatarSrc } from '@/src/utils/studentAvatars';
 
 // Persistent decoded image cache so switching grades or searching never flashes or stutters
 const loadedImageCache = new Map<string, HTMLImageElement>();
@@ -14,7 +15,9 @@ function loadCachedImage(url: string, onLoad: (img: HTMLImageElement) => void): 
 
   let cancelled = false;
   const img = existing ?? new Image();
-  img.crossOrigin = 'anonymous';
+  if (!url.startsWith('data:')) {
+    img.crossOrigin = 'anonymous';
+  }
   const handleLoad = () => {
     loadedImageCache.set(url, img);
     if (!cancelled) onLoad(img);
@@ -628,7 +631,7 @@ export function createSeatNameplateTexture(
   };
 
   let cancelAsync = () => {};
-  const photoUrl = seat.occupant?.photoUrl;
+  const photoUrl = resolveAvatarSrc(seat.occupant?.photoUrl);
   const cachedImg = photoUrl ? loadedImageCache.get(photoUrl) : null;
 
   if (cachedImg && cachedImg.complete && cachedImg.naturalWidth > 0) {

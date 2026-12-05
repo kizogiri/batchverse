@@ -1,10 +1,11 @@
-import { Camera, KeyRound, Trash2, X } from 'lucide-react';
+import { Camera, Check, KeyRound, Shuffle, Trash2, X } from 'lucide-react';
 import { ChangeEvent, FormEvent, useState } from 'react';
 import { Avatar } from '@/src/components/Avatar';
 import { StudentProfile, StudentSeat } from '@/src/types/classroom';
 import { readAndResizeImageFile } from '@/src/utils/imageHelpers';
 import { resolveCountryFlag } from '@/src/utils/locationTime';
 import { cleanNickname, formatNickname } from '@/src/utils/nickname';
+import { getPresetAvatar, STUDENT_AVATAR_PRESETS } from '@/src/utils/studentAvatars';
 
 interface ClaimSeatModalProps {
   seat: StudentSeat;
@@ -41,6 +42,8 @@ export function ClaimSeatModal({
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const selectedPreset = getPresetAvatar(photoUrl);
+
   const handlePhotoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -51,6 +54,13 @@ export function ClaimSeatModal({
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Unable to process image.');
     }
+  };
+
+  const handlePickRandomAvatar = () => {
+    setUploadError('');
+    const pool = STUDENT_AVATAR_PRESETS.filter((preset) => preset.key !== photoUrl);
+    const next = pool[Math.floor(Math.random() * pool.length)] ?? STUDENT_AVATAR_PRESETS[0];
+    setPhotoUrl(next.key);
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -136,7 +146,7 @@ export function ClaimSeatModal({
 
         {/* Scrollable Landscape Form Body */}
         <form id="claim-seat-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 @md:p-5 space-y-4">
-          {/* Top Row: Photo Upload + 4-Digit Edit PIN Side-by-Side in Landscape */}
+          {/* Top Row: Desk Portrait + 4-Digit Edit PIN Side-by-Side in Landscape */}
           <div className={`grid grid-cols-1 ${!isEditing ? '@md:grid-cols-12' : ''} gap-3`}>
             <div
               className={`${
@@ -151,14 +161,18 @@ export function ClaimSeatModal({
                 ringClass="ring-2 ring-stone-300"
               />
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-stone-900">Desk Photo</p>
-                <p className="text-[11px] text-stone-500 mt-0.5 leading-snug">
-                  Optional · Initials show if skipped.
+                <p className="text-xs font-semibold text-stone-900">Desk Avatar or Photo</p>
+                <p className="text-[11px] text-stone-500 mt-0.5 leading-snug truncate">
+                  {selectedPreset
+                    ? `Selected avatar: ${selectedPreset.label}`
+                    : photoUrl
+                      ? 'Custom photo uploaded'
+                      : 'Pick a 2D avatar below or upload a photo.'}
                 </p>
                 <div className="flex flex-wrap items-center gap-2 mt-2">
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#1E3A2F] hover:bg-[#162C23] text-amber-50 rounded-lg cursor-pointer transition-colors">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#1E3A2F] hover:bg-[#162C23] text-amber-50 rounded-lg cursor-pointer transition-colors whitespace-nowrap">
                     <Camera className="w-3.5 h-3.5" />
-                    {photoUrl ? 'Change' : 'Upload Photo'}
+                    {photoUrl && !selectedPreset ? 'Change Photo' : 'Upload Photo'}
                     <input
                       type="file"
                       accept="image/*"
@@ -170,10 +184,10 @@ export function ClaimSeatModal({
                     <button
                       type="button"
                       onClick={() => setPhotoUrl(undefined)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                      Remove
+                      Clear
                     </button>
                   )}
                 </div>
@@ -210,6 +224,87 @@ export function ClaimSeatModal({
                 />
               </div>
             )}
+          </div>
+
+          {/* Illustrative 2D Classroom Avatar Picker */}
+          <div className="pt-1">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <p className="text-xs font-semibold text-stone-800 whitespace-nowrap">
+                  Choose a 2D Avatar
+                </p>
+                <span aria-hidden="true" className="text-stone-300 text-xs">
+                  ·
+                </span>
+                <p className="text-[11px] text-stone-500 truncate">
+                  {selectedPreset ? selectedPreset.label : 'Optional · shows on your 2D & 3D desk'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handlePickRandomAvatar}
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-stone-700 hover:text-stone-950 bg-stone-100 hover:bg-stone-200/80 rounded-lg transition-colors shrink-0 whitespace-nowrap cursor-pointer"
+              >
+                <Shuffle className="w-3 h-3" />
+                Surprise me
+              </button>
+            </div>
+
+            <div
+              role="radiogroup"
+              aria-label="Illustrative 2D student avatars"
+              className="grid grid-cols-4 @sm:grid-cols-6 gap-2"
+            >
+              {STUDENT_AVATAR_PRESETS.map((preset) => {
+                const isSelected = photoUrl === preset.key;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    aria-label={`${preset.label} avatar`}
+                    onClick={() => {
+                      setUploadError('');
+                      setPhotoUrl(isSelected ? undefined : preset.key);
+                    }}
+                    className={`group relative flex flex-col items-center gap-1 p-1.5 rounded-xl border transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A2F] ${
+                      isSelected
+                        ? 'bg-[#1E3A2F]/8 border-[#1E3A2F] shadow-xs'
+                        : 'bg-white border-stone-200/90 hover:border-stone-400 hover:bg-stone-50'
+                    }`}
+                  >
+                    <div className="relative">
+                      <img
+                        src={preset.dataUri}
+                        alt={preset.label}
+                        referrerPolicy="no-referrer"
+                        className={`w-11 h-11 rounded-full object-cover transition-transform duration-150 ${
+                          isSelected
+                            ? 'ring-2 ring-[#1E3A2F] scale-[1.03]'
+                            : 'ring-1 ring-stone-200 group-hover:scale-105'
+                        }`}
+                      />
+                      {isSelected && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#1E3A2F] text-amber-50 flex items-center justify-center ring-2 ring-white"
+                        >
+                          <Check className="w-2.5 h-2.5 stroke-[3]" />
+                        </span>
+                      )}
+                    </div>
+                    <span
+                      className={`text-[10px] leading-tight truncate max-w-full ${
+                        isSelected ? 'font-semibold text-[#1E3A2F]' : 'font-medium text-stone-600'
+                      }`}
+                    >
+                      {preset.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {formError && (

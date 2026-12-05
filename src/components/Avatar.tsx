@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getAvatarColorClass, getInitials } from '@/src/utils/locationTime';
+import { resolveAvatarSrc } from '@/src/utils/studentAvatars';
 
 interface AvatarProps {
   name: string;
@@ -16,17 +17,23 @@ export function Avatar({
   textClass = 'text-base',
   ringClass = 'ring-2 ring-white/90',
 }: AvatarProps) {
+  const resolvedSrc = resolveAvatarSrc(photoUrl);
   const [imgError, setImgError] = useState(false);
-  const showImage = Boolean(photoUrl) && !imgError;
+
+  useEffect(() => {
+    setImgError(false);
+  }, [resolvedSrc]);
+
+  const showImage = Boolean(resolvedSrc) && !imgError;
 
   if (showImage) {
     return (
       <img
-        src={photoUrl}
+        src={resolvedSrc}
         alt={name}
         referrerPolicy="no-referrer"
         onError={() => setImgError(true)}
-        className={`${sizeClass} rounded-full object-cover shrink-0 shadow-sm ${ringClass}`}
+        className={`${sizeClass} rounded-full object-cover shrink-0 shadow-sm bg-stone-100 ${ringClass}`}
       />
     );
   }

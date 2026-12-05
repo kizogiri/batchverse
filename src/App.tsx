@@ -10,6 +10,7 @@ import { Footer } from '@/src/components/Footer';
 import { Header } from '@/src/components/Header';
 import { InviteCodeModal } from '@/src/components/InviteCodeModal';
 import { LobbyView } from '@/src/components/LobbyView';
+import { OfflineIndicator } from '@/src/components/OfflineIndicator';
 import { SeatPinModal } from '@/src/components/SeatPinModal';
 import { StudentIdModal } from '@/src/components/StudentIdModal';
 import { TeacherTributeModal } from '@/src/components/TeacherTributeModal';
@@ -1115,6 +1116,7 @@ export default function App() {
           onCreateGroup={handleCreateGroup}
           onCopyText={handleCopyText}
         />
+        <OfflineIndicator />
         <ToastStack toasts={toasts} onDismiss={dismissToast} />
       </>
     );
@@ -1395,6 +1397,7 @@ export default function App() {
 
       </div>
 
+      <OfflineIndicator />
       <ToastStack toasts={toasts} onDismiss={dismissToast} />
     </>
   );

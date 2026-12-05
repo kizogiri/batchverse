@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import { Footer } from '@/src/components/Footer';
+import { PWAInstallButton } from '@/src/components/PWAInstallButton';
 import { RecentGroupEntry, SchoolGroupDoc } from '@/src/types/classroom';
 
 interface LobbyViewProps {
@@ -118,7 +119,8 @@ export function LobbyView({
             </span>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <PWAInstallButton />
             {adminUser ? (
               <div className="flex items-center gap-2.5">
                 <span className="hidden sm:inline text-xs text-stone-600 truncate max-w-[180px]">

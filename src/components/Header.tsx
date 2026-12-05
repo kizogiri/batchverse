@@ -9,6 +9,7 @@ import {
   Minimize2,
   ShieldCheck,
 } from 'lucide-react';
+import { PWAInstallButton } from '@/src/components/PWAInstallButton';
 import { ClassroomData, GradeId, SchoolGroupDoc } from '@/src/types/classroom';
 
 interface HeaderProps {
@@ -122,6 +123,7 @@ export function Header({
 
         {/* Zone 3: 3D Room Toggle, Invite Code / Admin Status */}
         <div className="flex items-center gap-1.5 @2xl:gap-2 shrink-0">
+          <PWAInstallButton compact />
           {showFullscreenLandscapeButton && onToggleFullscreenLandscape && (
             <button
               type="button"
