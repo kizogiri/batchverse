@@ -632,7 +632,7 @@ export function LobbyView({
         </section>
       </main>
 
-      <Footer />
+      <Footer showLegalLinks />
     </div>
   );
 }
