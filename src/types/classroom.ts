@@ -1,5 +1,18 @@
 export type GradeId = 'grade10' | 'grade12';
 
+export type ClassroomThemeId = 'classic-oak' | 'modern-lecture' | 'cozy-library';
+
+export type DeskItemId =
+  | 'notebook'
+  | 'coffee'
+  | 'headphones'
+  | 'football'
+  | 'plant'
+  | 'books'
+  | 'trophy';
+
+export type AmbienceModeId = 'off' | 'rain' | 'chalk' | 'campus';
+
 export interface DeskGraffitiNote {
   id: string;
   authorSeatId?: string;
@@ -22,6 +35,7 @@ export interface StudentProfile {
   linkedinUrl?: string;
   instagramUrl?: string;
   memoryQuote?: string;
+  deskItem?: DeskItemId;
   graffiti: DeskGraffitiNote[];
   claimedAt: string;
 }
@@ -88,6 +102,7 @@ export interface SchoolGroupDoc {
   adminUid: string;
   adminName: string;
   isLocked: boolean;
+  classroomTheme?: ClassroomThemeId;
   grade10SeatCount: number;
   grade12SeatCount: number;
   grade10Chalkboard: ChalkboardConfig;

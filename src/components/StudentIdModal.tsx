@@ -1,10 +1,15 @@
 import {
   ArrowRightLeft,
+  BookText,
   Briefcase,
+  Coffee,
   Copy,
+  Dribbble,
   Edit3,
   ExternalLink,
+  Headphones,
   KeyRound,
+  Library,
   Lock,
   Mail,
   MapPin,
@@ -13,8 +18,10 @@ import {
   PenLine,
   Phone,
   ShieldCheck,
+  Sprout,
   Sun,
   Trash2,
+  Trophy,
   X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -23,9 +30,11 @@ import { VerifiedNoteComposer } from '@/src/components/VerifiedNoteComposer';
 import {
   ClaimedSeatOption,
   DeskGraffitiNote,
+  DeskItemId,
   StudentSeat,
   VerifiedAuthorIdentity,
 } from '@/src/types/classroom';
+import { getDeskItem } from '@/src/utils/classroomCustomization';
 import {
   formatWhatsAppUrl,
   normalizeExternalUrl,
@@ -33,6 +42,16 @@ import {
 } from '@/src/utils/imageHelpers';
 import { getLocalTimeInfo, resolveCountryFlag } from '@/src/utils/locationTime';
 import { formatNickname } from '@/src/utils/nickname';
+
+const DESK_ITEM_ICON_MAP: Record<DeskItemId, typeof BookText> = {
+  notebook: BookText,
+  coffee: Coffee,
+  headphones: Headphones,
+  football: Dribbble,
+  plant: Sprout,
+  books: Library,
+  trophy: Trophy,
+};
 
 interface StudentIdModalProps {
   seat: StudentSeat;
@@ -197,6 +216,18 @@ export function StudentIdModal({
                     ({localTime.zoneLabel})
                   </span>
                 </div>
+                {(() => {
+                  const deskProp = getDeskItem(student.deskItem);
+                  const PropIcon = DESK_ITEM_ICON_MAP[deskProp.id];
+                  return (
+                    <div className="flex items-center gap-2 text-emerald-100/90 pt-1 border-t border-white/10">
+                      <PropIcon className="w-3.5 h-3.5 text-amber-200 shrink-0" />
+                      <span className="text-[11px] text-emerald-100/90 truncate">
+                        On desk: <strong className="text-white font-medium">{deskProp.label}</strong>
+                      </span>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
 

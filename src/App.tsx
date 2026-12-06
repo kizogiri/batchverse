@@ -42,6 +42,7 @@ import {
   subscribeToTeacherNotes,
   toggleGroupLock,
   updateCloudChalkboard,
+  updateCloudClassroomTheme,
   updateCloudSeat,
   updateCloudSeatCount,
   vacateCloudSeat,
@@ -49,9 +50,11 @@ import {
 } from '@/src/services/classroomService';
 import { getFriendlyFirestoreMessage } from '@/src/services/firestoreErrors';
 import {
+  AmbienceModeId,
   ChalkboardConfig,
   ClaimedSeatOption,
   ClassroomData,
+  ClassroomThemeId,
   DeskGraffitiNote,
   GradeId,
   RecentGroupEntry,
@@ -63,6 +66,8 @@ import {
   ToastItem,
   VerifiedAuthorIdentity,
 } from '@/src/types/classroom';
+import { classroomAudio } from '@/src/utils/classroomAudio';
+import { getClassroomTheme, resolveClassroomTheme } from '@/src/utils/classroomCustomization';
 import { getSeatZoneLabel } from '@/src/utils/locationTime';
 import {
   clearAllSessionSeatPins,
@@ -121,6 +126,9 @@ export default function App() {
   const [classroomLayout, setClassroomLayout] = useState<'3d' | '2d'>('3d');
   const [searchQuery, setSearchQuery] = useState('');
   const [seatFilter, setSeatFilter] = useState<SeatFilter>('all');
+  const [localThemeOverride, setLocalThemeOverride] = useState<ClassroomThemeId | null>(null);
+  const [ambienceMode, setAmbienceMode] = useState<AmbienceModeId>('off');
+  const [ambienceVolume, setAmbienceVolume] = useState(0.55);
 
   // Modals
   const [showInviteModal, setShowInviteModal] = useState(false);
@@ -548,12 +556,40 @@ export default function App() {
     [isPortraitPhone]
   );
 
-  // Always exit fullscreen if the user manually entered fullscreen and returns to the lobby
+  // Always exit fullscreen and stop classroom audio if user returns to the lobby
   useEffect(() => {
     if (viewMode === 'lobby') {
       void exitClassroomFullscreen();
+      setLocalThemeOverride(null);
+      setAmbienceMode('off');
+      classroomAudio.setMode('off');
     }
   }, [viewMode, exitClassroomFullscreen]);
+
+  // Dispose procedural Web Audio engine on unmount
+  useEffect(() => {
+    return () => {
+      classroomAudio.dispose();
+    };
+  }, []);
+
+  // Reset local theme preview when switching classrooms
+  useEffect(() => {
+    setLocalThemeOverride(null);
+  }, [activeGroupId]);
+
+  const effectiveClassroomTheme: ClassroomThemeId =
+    localThemeOverride ?? resolveClassroomTheme(activeGroup?.classroomTheme);
+
+  const handleChangeAmbienceMode = useCallback((mode: AmbienceModeId) => {
+    setAmbienceMode(mode);
+    classroomAudio.setMode(mode);
+  }, []);
+
+  const handleChangeAmbienceVolume = useCallback((volume: number) => {
+    setAmbienceVolume(volume);
+    classroomAudio.setVolume(volume);
+  }, []);
 
   // Keep browser tab title synchronized with the active classroom
   useEffect(() => {
@@ -1111,6 +1147,28 @@ export default function App() {
     }
   };
 
+  const handleChangeClassroomTheme = async (theme: ClassroomThemeId) => {
+    const themeLabel = getClassroomTheme(theme).label;
+    if (isAdminMode && activeGroupId) {
+      setLocalThemeOverride(theme);
+      try {
+        await updateCloudClassroomTheme(activeGroupId, theme);
+        setLocalThemeOverride(null);
+        pushToast(`Classroom theme set to ${themeLabel}`);
+      } catch (error) {
+        setLocalThemeOverride(null);
+        pushToast(
+          getFriendlyFirestoreMessage(error, 'Could not save classroom theme right now.'),
+          'warning'
+        );
+      }
+      return;
+    }
+
+    setLocalThemeOverride(theme);
+    pushToast(`Previewing ${themeLabel} theme locally`, 'info');
+  };
+
   const handleExportJson = () => {
     const payload = {
       group: activeGroup,
@@ -1177,6 +1235,10 @@ export default function App() {
             <ClassroomToolbar
               classroom={currentClassroom}
               activeGroup={activeGroup}
+              classroomTheme={effectiveClassroomTheme}
+              onChangeClassroomTheme={handleChangeClassroomTheme}
+              ambienceMode={ambienceMode}
+              onChangeAmbienceMode={handleChangeAmbienceMode}
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
               matchCount={searchMatchCount}
@@ -1195,6 +1257,7 @@ export default function App() {
               <ChalkboardStage
                 chalkboard={currentClassroom.chalkboard}
                 teachers={currentClassroom.teachers}
+                classroomTheme={effectiveClassroomTheme}
                 isAdminMode={isAdminMode}
                 onEditChalkboard={() => setShowChalkboardModal(true)}
                 onSelectTeacher={(teacher) => setInspectingTeacherId(teacher.id)}
@@ -1274,6 +1337,12 @@ export default function App() {
             <Classroom3DView
               classroom={currentClassroom}
               activeGroup={activeGroup}
+              classroomTheme={effectiveClassroomTheme}
+              onChangeClassroomTheme={handleChangeClassroomTheme}
+              ambienceMode={ambienceMode}
+              onChangeAmbienceMode={handleChangeAmbienceMode}
+              ambienceVolume={ambienceVolume}
+              onChangeAmbienceVolume={handleChangeAmbienceVolume}
               isAdminMode={isAdminMode}
               canEnableAdmin={isGroupOwner && !isAdminMode}
               onEnableAdminMode={handleEnableAdminMode}

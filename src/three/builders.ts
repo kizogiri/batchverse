@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { StudentSeat, TeacherProfile } from '@/src/types/classroom';
+import { resolveDeskItem } from '@/src/utils/classroomCustomization';
+import { DeskItemAssetPool } from './deskItems';
 import {
   createRowMarkerTexture,
   createSeatNameplateTexture,
@@ -648,6 +650,7 @@ export function buildStudentBenchGrid({
   const materials: THREE.Material[] = [];
   const textures: THREE.Texture[] = [];
   const cancelFns: (() => void)[] = [];
+  let deskItemPool: DeskItemAssetPool | null = null;
 
   const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
     geometries.push(g);
@@ -824,14 +827,29 @@ export function buildStudentBenchGrid({
       cardFace.updateMatrix();
       group.add(cardFace);
 
-      if (isOccupied) {
-        notebookInst.push({
-          x: sx + 0.72,
-          y: deskY + 0.044,
-          z: rowZ - 0.12,
-          ry: ((seat.seatNumber % 3) - 1) * 0.14,
-          colorHex: BOOK_PALETTE_HEX[(seat.seatNumber - 1) % BOOK_PALETTE_HEX.length],
-        });
+      if (isOccupied && seat.occupant) {
+        const chosenItem = resolveDeskItem(seat.occupant.deskItem);
+        if (chosenItem === 'notebook') {
+          notebookInst.push({
+            x: sx + 0.72,
+            y: deskY + 0.044,
+            z: rowZ - 0.12,
+            ry: ((seat.seatNumber % 3) - 1) * 0.14,
+            colorHex: BOOK_PALETTE_HEX[(seat.seatNumber - 1) % BOOK_PALETTE_HEX.length],
+          });
+        } else {
+          if (!deskItemPool) {
+            deskItemPool = new DeskItemAssetPool();
+          }
+          const propGroup = deskItemPool.buildProp(chosenItem);
+          if (propGroup) {
+            propGroup.position.set(sx + 0.72, deskY + 0.029, rowZ - 0.05);
+            propGroup.rotation.y = ((seat.seatNumber % 5) - 2) * 0.16;
+            propGroup.matrixAutoUpdate = false;
+            propGroup.updateMatrix();
+            group.add(propGroup);
+          }
+        }
         pencilInst.push({
           x: sx - 0.72,
           y: deskY + 0.038,
@@ -913,9 +931,11 @@ export function buildStudentBenchGrid({
 
   if (notebookInst.length > 0) {
     group.add(
-      buildInstancedMesh(notebookGeo, instNotebookMat, notebookInst, { castShadow: true }),
-      buildInstancedMesh(pencilGeo, mats.pencilYellow, pencilInst)
+      buildInstancedMesh(notebookGeo, instNotebookMat, notebookInst, { castShadow: true })
     );
+  }
+  if (pencilInst.length > 0) {
+    group.add(buildInstancedMesh(pencilGeo, mats.pencilYellow, pencilInst));
   }
 
   return {
@@ -926,6 +946,7 @@ export function buildStudentBenchGrid({
     standFrameInstMesh,
     cleanup: () => {
       cancelFns.forEach((fn) => fn());
+      deskItemPool?.dispose();
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
       textures.forEach((t) => t.dispose());

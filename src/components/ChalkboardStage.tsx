@@ -1,10 +1,12 @@
 import { Edit3, MessageSquareHeart, Plus, Trash2 } from 'lucide-react';
 import { Avatar } from '@/src/components/Avatar';
-import { ChalkboardConfig, TeacherProfile } from '@/src/types/classroom';
+import { ChalkboardConfig, ClassroomThemeId, TeacherProfile } from '@/src/types/classroom';
+import { getClassroomTheme } from '@/src/utils/classroomCustomization';
 
 interface ChalkboardStageProps {
   chalkboard: ChalkboardConfig;
   teachers: TeacherProfile[];
+  classroomTheme?: ClassroomThemeId;
   isAdminMode: boolean;
   onEditChalkboard: () => void;
   onSelectTeacher: (teacher: TeacherProfile) => void;
@@ -16,6 +18,7 @@ interface ChalkboardStageProps {
 export function ChalkboardStage({
   chalkboard,
   teachers,
+  classroomTheme,
   isAdminMode,
   onEditChalkboard,
   onSelectTeacher,
@@ -23,11 +26,19 @@ export function ChalkboardStage({
   onEditTeacher,
   onDeleteTeacher,
 }: ChalkboardStageProps) {
+  const theme = getClassroomTheme(classroomTheme);
+
   return (
     <div className="mb-8">
-      {/* Emerald Chalkboard with Oak Frame */}
-      <div className="oak-frame p-2.5 sm:p-3.5 rounded-2xl shadow-lg max-w-5xl mx-auto">
-        <div className="chalkboard-surface rounded-xl px-5 py-6 sm:px-10 sm:py-8 relative overflow-hidden border border-white/10">
+      {/* Themed Chalkboard with Classroom Frame */}
+      <div
+        className="oak-frame p-2.5 sm:p-3.5 rounded-2xl shadow-lg max-w-5xl mx-auto"
+        style={{ background: theme.frame2DGradient }}
+      >
+        <div
+          className="chalkboard-surface rounded-xl px-5 py-6 sm:px-10 sm:py-8 relative overflow-hidden border border-white/10"
+          style={{ backgroundColor: theme.board2DBg }}
+        >
           {isAdminMode && (
             <button
               type="button"
@@ -54,7 +65,10 @@ export function ChalkboardStage({
         </div>
 
         {/* Wooden Chalk Ledge with Chalk Sticks & Duster */}
-        <div className="h-3 mt-1.5 bg-[#533318] rounded-b-lg flex items-center justify-between px-8 relative">
+        <div
+          className="h-3 mt-1.5 rounded-b-lg flex items-center justify-between px-8 relative"
+          style={{ backgroundColor: theme.ledge2DBg }}
+        >
           <div className="flex items-center gap-2 -mt-2">
             <span className="w-7 h-1.5 bg-amber-50/90 rounded-sm shadow-xs" aria-hidden="true" />
             <span className="w-5 h-1.5 bg-amber-200/85 rounded-sm shadow-xs" aria-hidden="true" />

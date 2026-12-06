@@ -4,18 +4,31 @@ import {
   KeyRound,
   Lock,
   Minus,
+  Palette,
   Plus,
   Search,
   UserPlus,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
-import { ClassroomData, SchoolGroupDoc } from '@/src/types/classroom';
+import {
+  AmbienceModeId,
+  ClassroomData,
+  ClassroomThemeId,
+  SchoolGroupDoc,
+} from '@/src/types/classroom';
+import { AMBIENCE_MODES, CLASSROOM_THEMES } from '@/src/utils/classroomCustomization';
 
 export type SeatFilter = 'all' | 'claimed' | 'open';
 
 interface ClassroomToolbarProps {
   classroom: ClassroomData;
   activeGroup: SchoolGroupDoc | null;
+  classroomTheme: ClassroomThemeId;
+  onChangeClassroomTheme: (theme: ClassroomThemeId) => void;
+  ambienceMode: AmbienceModeId;
+  onChangeAmbienceMode: (mode: AmbienceModeId) => void;
   searchQuery: string;
   onSearchChange: (value: string) => void;
   matchCount: number;
@@ -33,6 +46,10 @@ interface ClassroomToolbarProps {
 export function ClassroomToolbar({
   classroom,
   activeGroup,
+  classroomTheme,
+  onChangeClassroomTheme,
+  ambienceMode,
+  onChangeAmbienceMode,
   searchQuery,
   onSearchChange,
   matchCount,
@@ -46,6 +63,12 @@ export function ClassroomToolbar({
   onExportJson,
   onOpenInviteModal,
 }: ClassroomToolbarProps) {
+  const nextAmbienceMode = (): AmbienceModeId => {
+    const idx = AMBIENCE_MODES.findIndex((m) => m.id === ambienceMode);
+    return AMBIENCE_MODES[(idx + 1) % AMBIENCE_MODES.length]?.id ?? 'off';
+  };
+  const currentAmbience =
+    AMBIENCE_MODES.find((m) => m.id === ambienceMode) ?? AMBIENCE_MODES[0];
   const claimedCount = classroom.seats.filter((s) => s.occupant !== null).length;
   const totalCount = classroom.seats.length;
   const uniqueCountries = new Set(
@@ -107,41 +130,61 @@ export function ClassroomToolbar({
           )}
         </div>
 
-        {/* Interactive Seat Filter Tabs */}
-        <div className="flex items-center gap-1 p-1 bg-stone-200/70 rounded-lg self-start md:self-auto">
+        {/* Interactive Seat Filter Tabs + Ambience Toggle */}
+        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
           <button
             type="button"
-            onClick={() => onSeatFilterChange('all')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              seatFilter === 'all'
-                ? 'bg-white text-stone-900 shadow-sm'
-                : 'text-stone-600 hover:text-stone-900'
+            onClick={() => onChangeAmbienceMode(nextAmbienceMode())}
+            title={`Ambience: ${currentAmbience.label} — click to cycle`}
+            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              ambienceMode === 'off'
+                ? 'bg-white border-stone-200 text-stone-600 hover:text-stone-900 hover:bg-stone-50'
+                : 'bg-[#1E3A2F] border-[#1E3A2F] text-amber-50'
             }`}
           >
-            All Desks ({totalCount})
+            {ambienceMode === 'off' ? (
+              <VolumeX className="w-3.5 h-3.5 text-stone-400" />
+            ) : (
+              <Volume2 className="w-3.5 h-3.5 text-amber-200" />
+            )}
+            <span>{ambienceMode === 'off' ? 'Sound' : currentAmbience.shortLabel}</span>
           </button>
-          <button
-            type="button"
-            onClick={() => onSeatFilterChange('claimed')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              seatFilter === 'claimed'
-                ? 'bg-white text-stone-900 shadow-sm'
-                : 'text-stone-600 hover:text-stone-900'
-            }`}
-          >
-            Claimed ({claimedCount})
-          </button>
-          <button
-            type="button"
-            onClick={() => onSeatFilterChange('open')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              seatFilter === 'open'
-                ? 'bg-white text-stone-900 shadow-sm'
-                : 'text-stone-600 hover:text-stone-900'
-            }`}
-          >
-            Open ({totalCount - claimedCount})
-          </button>
+
+          <div className="flex items-center gap-1 p-1 bg-stone-200/70 rounded-lg">
+            <button
+              type="button"
+              onClick={() => onSeatFilterChange('all')}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                seatFilter === 'all'
+                  ? 'bg-white text-stone-900 shadow-sm'
+                  : 'text-stone-600 hover:text-stone-900'
+              }`}
+            >
+              All Desks ({totalCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => onSeatFilterChange('claimed')}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                seatFilter === 'claimed'
+                  ? 'bg-white text-stone-900 shadow-sm'
+                  : 'text-stone-600 hover:text-stone-900'
+              }`}
+            >
+              Claimed ({claimedCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => onSeatFilterChange('open')}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                seatFilter === 'open'
+                  ? 'bg-white text-stone-900 shadow-sm'
+                  : 'text-stone-600 hover:text-stone-900'
+              }`}
+            >
+              Open ({totalCount - claimedCount})
+            </button>
+          </div>
         </div>
       </div>
 
@@ -203,6 +246,43 @@ export function ClassroomToolbar({
               <Download className="w-3.5 h-3.5" />
               Export JSON
             </button>
+          </div>
+
+          <div className="w-full pt-2 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-stone-500">
+              <Palette className="w-3.5 h-3.5 text-stone-400" />
+              Classroom Theme
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {CLASSROOM_THEMES.map((theme) => {
+                const isSelected = classroomTheme === theme.id;
+                return (
+                  <button
+                    key={theme.id}
+                    type="button"
+                    onClick={() => onChangeClassroomTheme(theme.id)}
+                    aria-pressed={isSelected}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#1E3A2F] border-[#1E3A2F] text-amber-50'
+                        : 'bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100'
+                    }`}
+                  >
+                    <span className="flex items-center -space-x-1" aria-hidden="true">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full ring-1 ring-white/80"
+                        style={{ backgroundColor: theme.swatches[0] }}
+                      />
+                      <span
+                        className="w-2.5 h-2.5 rounded-full ring-1 ring-white/80"
+                        style={{ backgroundColor: theme.swatches[1] }}
+                      />
+                    </span>
+                    <span>{theme.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}

@@ -1,11 +1,36 @@
-import { Camera, Check, KeyRound, Shuffle, Trash2, X } from 'lucide-react';
+import {
+  BookText,
+  Camera,
+  Check,
+  Coffee,
+  Dribbble,
+  Headphones,
+  KeyRound,
+  Library,
+  Shuffle,
+  Sprout,
+  Trash2,
+  Trophy,
+  X,
+} from 'lucide-react';
 import { ChangeEvent, FormEvent, useState } from 'react';
 import { Avatar } from '@/src/components/Avatar';
-import { StudentProfile, StudentSeat } from '@/src/types/classroom';
+import { DeskItemId, StudentProfile, StudentSeat } from '@/src/types/classroom';
+import { DESK_ITEMS, resolveDeskItem } from '@/src/utils/classroomCustomization';
 import { readAndResizeImageFile } from '@/src/utils/imageHelpers';
 import { resolveCountryFlag } from '@/src/utils/locationTime';
 import { cleanNickname, formatNickname } from '@/src/utils/nickname';
 import { getPresetAvatar, STUDENT_AVATAR_PRESETS } from '@/src/utils/studentAvatars';
+
+const DESK_ITEM_ICONS: Record<DeskItemId, typeof BookText> = {
+  notebook: BookText,
+  coffee: Coffee,
+  headphones: Headphones,
+  football: Dribbble,
+  plant: Sprout,
+  books: Library,
+  trophy: Trophy,
+};
 
 interface ClaimSeatModalProps {
   seat: StudentSeat;
@@ -36,6 +61,7 @@ export function ClaimSeatModal({
   const [linkedinUrl, setLinkedinUrl] = useState(existing?.linkedinUrl ?? '');
   const [instagramUrl, setInstagramUrl] = useState(existing?.instagramUrl ?? '');
   const [memoryQuote, setMemoryQuote] = useState(existing?.memoryQuote ?? '');
+  const [deskItem, setDeskItem] = useState<DeskItemId>(() => resolveDeskItem(existing?.deskItem));
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(existing?.photoUrl);
   const [editPin, setEditPin] = useState('');
   const [uploadError, setUploadError] = useState('');
@@ -94,6 +120,7 @@ export function ClaimSeatModal({
       linkedinUrl: linkedinUrl.trim().slice(0, 200) || undefined,
       instagramUrl: instagramUrl.trim().slice(0, 200) || undefined,
       memoryQuote: memoryQuote.trim().slice(0, 100) || undefined,
+      deskItem,
       graffiti: existing?.graffiti ?? [],
       claimedAt: existing?.claimedAt ?? new Date().toISOString().split('T')[0],
     };
@@ -300,6 +327,45 @@ export function ClaimSeatModal({
                       }`}
                     >
                       {preset.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Personal 3D Desk Item Picker */}
+          <div className="p-2.5 @md:p-3 bg-stone-50/90 border border-stone-200/90 rounded-xl space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-600">
+                Personal 3D Desk Item
+              </span>
+              <span className="text-[11px] text-stone-500">Visible on your 3D bench</span>
+            </div>
+            <div className="grid grid-cols-4 @sm:grid-cols-7 gap-1.5">
+              {DESK_ITEMS.map((item) => {
+                const Icon = DESK_ITEM_ICONS[item.id];
+                const isSelected = deskItem === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setDeskItem(item.id)}
+                    title={item.hint}
+                    aria-pressed={isSelected}
+                    className={`flex flex-col items-center justify-center gap-1 px-1.5 py-2 rounded-lg border text-center transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#1E3A2F] border-[#1E3A2F] text-amber-50 shadow-xs'
+                        : 'bg-white border-stone-200 text-stone-700 hover:border-stone-300 hover:bg-stone-100/70'
+                    }`}
+                  >
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${
+                        isSelected ? 'text-amber-200' : 'text-stone-600'
+                      }`}
+                    />
+                    <span className="text-[10px] font-medium leading-tight truncate max-w-full">
+                      {item.shortLabel}
                     </span>
                   </button>
                 );

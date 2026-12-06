@@ -1,7 +1,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { ClassroomData, StudentSeat, TeacherProfile } from '@/src/types/classroom';
+import {
+  ClassroomData,
+  ClassroomThemeId,
+  StudentSeat,
+  TeacherProfile,
+} from '@/src/types/classroom';
+import {
+  DEFAULT_CLASSROOM_THEME,
+  getClassroomTheme,
+  resolveClassroomTheme,
+} from '@/src/utils/classroomCustomization';
 import {
   buildChalkboardAssembly,
   buildClassroomArchitecture,
@@ -45,6 +55,7 @@ export interface Classroom3DCallbacks {
 
 export interface ClassroomSyncPayload {
   classroom: ClassroomData;
+  classroomTheme?: ClassroomThemeId;
   searchQuery: string;
   movingSeatId: string | null;
   canModifySeat: (seatId: string) => boolean;
@@ -185,6 +196,7 @@ export class Classroom3DScene {
   private warmFillLight: THREE.PointLight;
   private fog: THREE.Fog;
   private currentMood: LightingMoodId = 'morning';
+  private currentTheme: ClassroomThemeId = DEFAULT_CLASSROOM_THEME;
 
   private mats: SharedClassroomMaterials;
   private baseTextures: THREE.Texture[] = [];
@@ -597,6 +609,10 @@ export class Classroom3DScene {
   public syncClassroomData(payload: ClassroomSyncPayload) {
     if (this.disposed) return;
     this.latestClassroom = payload.classroom;
+    const nextTheme = resolveClassroomTheme(payload.classroomTheme);
+    if (nextTheme !== this.currentTheme) {
+      this.setClassroomTheme(nextTheme);
+    }
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
     const cardTint = LIGHTING_MOODS[this.currentMood].cardTint;
     let geometryChanged = false;
@@ -657,6 +673,7 @@ export class Classroom3DScene {
               s.occupant.country,
               s.occupant.countryFlag ?? '',
               s.occupant.profession,
+              s.occupant.deskItem ?? 'notebook',
               s.occupant.photoUrl ? s.occupant.photoUrl.slice(0, 64) + s.occupant.photoUrl.length : '',
             ]
           : null,
@@ -741,11 +758,55 @@ export class Classroom3DScene {
     this.mats.windowGlass.emissiveIntensity = m.windowEmissiveIntensity;
     this.mats.bulbEmissive.emissiveIntensity = m.bulbEmissiveIntensity;
 
-    this.chalkboardMaterial.color.set(m.boardTint);
+    this.applyChalkboardColor();
     this.seatHandles.forEach((h) => h.cardMaterial.color.set(m.cardTint));
     this.teacherHandles.forEach((h) => h.cardMaterial.color.set(m.cardTint));
 
     this.renderer.toneMappingExposure = m.exposure;
+    this.markShadowsDirty();
+    this.requestRender();
+  }
+
+  private applyChalkboardColor() {
+    const moodTint = new THREE.Color(LIGHTING_MOODS[this.currentMood].boardTint);
+    const themeTint = new THREE.Color(getClassroomTheme(this.currentTheme).palette3D.chalkboardTint);
+    this.chalkboardMaterial.color.copy(moodTint).multiply(themeTint);
+  }
+
+  public setClassroomTheme(themeId: ClassroomThemeId) {
+    const safeTheme = resolveClassroomTheme(themeId);
+    this.currentTheme = safeTheme;
+    const p = getClassroomTheme(safeTheme).palette3D;
+
+    this.mats.oakDesk.color.set(p.oakDeskColor);
+    this.mats.oakDesk.roughness = p.oakDeskRoughness;
+
+    this.mats.oakFrame.color.set(p.oakFrameColor);
+    this.mats.oakFrame.roughness = p.oakFrameRoughness;
+
+    this.mats.oakDark.color.set(p.oakDarkColor);
+    this.mats.oakDark.roughness = p.oakDarkRoughness;
+
+    this.mats.steelFrame.color.set(p.steelFrameColor);
+    this.mats.steelFrame.roughness = p.steelRoughness;
+    this.mats.steelFrame.metalness = p.steelMetalness;
+
+    this.mats.brass.color.set(p.brassColor);
+    this.mats.brass.roughness = p.brassRoughness;
+    this.mats.brass.metalness = p.brassMetalness;
+
+    this.mats.floor.color.set(p.floorColor);
+    this.mats.wall.color.set(p.wallColor);
+    this.mats.wainscot.color.set(p.wainscotColor);
+
+    this.mats.pendantShade.color.set(p.pendantShadeColor);
+    this.mats.pendantShade.roughness = p.pendantRoughness;
+    this.mats.pendantShade.metalness = p.pendantMetalness;
+
+    this.mats.bulbEmissive.color.set(p.bulbColor);
+    this.mats.bulbEmissive.emissive.set(p.bulbEmissive);
+
+    this.applyChalkboardColor();
     this.markShadowsDirty();
     this.requestRender();
   }

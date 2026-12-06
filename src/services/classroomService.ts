@@ -17,7 +17,13 @@ import { auth, db, googleProvider } from '@/src/firebase';
 import { handleFirestoreError, OperationType } from '@/src/services/firestoreErrors';
 import { normalizeExternalUrl, sanitizePhotoUrl } from '@/src/utils/imageHelpers';
 import {
+  DEFAULT_CLASSROOM_THEME,
+  resolveClassroomTheme,
+  resolveDeskItem,
+} from '@/src/utils/classroomCustomization';
+import {
   ChalkboardConfig,
+  ClassroomThemeId,
   DeskGraffitiNote,
   GradeId,
   SchoolGroupDoc,
@@ -116,6 +122,7 @@ export async function createSchoolGroup(params: {
       adminUid: params.adminUser.uid,
       adminName,
       isLocked: false,
+      classroomTheme: DEFAULT_CLASSROOM_THEME,
       grade10SeatCount: 20,
       grade12SeatCount: 20,
       grade10Chalkboard: primaryChalkboard,
@@ -145,6 +152,7 @@ export async function createSchoolGroup(params: {
       adminUid: params.adminUser.uid,
       adminName,
       isLocked: false,
+      classroomTheme: DEFAULT_CLASSROOM_THEME,
       grade10SeatCount: 20,
       grade12SeatCount: 20,
       grade10Chalkboard: primaryChalkboard,
@@ -202,6 +210,7 @@ export function subscribeAdminGroups(
           adminUid: String(data.adminUid ?? ''),
           adminName: String(data.adminName ?? ''),
           isLocked: Boolean(data.isLocked),
+          classroomTheme: resolveClassroomTheme(data.classroomTheme),
           grade10SeatCount: Number(data.grade10SeatCount ?? 20),
           grade12SeatCount: Number(data.grade12SeatCount ?? 20),
           grade10Chalkboard: data.grade10Chalkboard as ChalkboardConfig,
@@ -246,6 +255,7 @@ export function subscribeToGroup(
         adminUid: String(data.adminUid ?? ''),
         adminName: String(data.adminName ?? ''),
         isLocked: Boolean(data.isLocked),
+        classroomTheme: resolveClassroomTheme(data.classroomTheme),
         grade10SeatCount: Number(data.grade10SeatCount ?? 20),
         grade12SeatCount: Number(data.grade12SeatCount ?? 20),
         grade10Chalkboard: data.grade10Chalkboard as ChalkboardConfig,
@@ -304,6 +314,7 @@ export function subscribeToGroupSeats(
             linkedinUrl: data.linkedinUrl ? String(data.linkedinUrl) : undefined,
             instagramUrl: data.instagramUrl ? String(data.instagramUrl) : undefined,
             memoryQuote: data.memoryQuote ? String(data.memoryQuote) : undefined,
+            deskItem: resolveDeskItem(data.deskItem),
             graffiti: [],
             claimedAt: String(data.claimedAt ?? ''),
           },
@@ -473,6 +484,7 @@ function buildSanitizedSeatFields(profile: StudentProfile) {
     linkedinUrl: clampString(normalizeExternalUrl(profile.linkedinUrl ?? ''), 200),
     instagramUrl: clampString(normalizeExternalUrl(profile.instagramUrl ?? ''), 200),
     memoryQuote: clampString(profile.memoryQuote, 100),
+    deskItem: resolveDeskItem(profile.deskItem),
   };
 }
 
@@ -893,6 +905,22 @@ export async function toggleGroupLock(groupId: string, isLocked: boolean): Promi
   try {
     await updateDoc(doc(db, 'groups', groupId), {
       isLocked,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function updateCloudClassroomTheme(
+  groupId: string,
+  classroomTheme: ClassroomThemeId
+): Promise<void> {
+  const path = `groups/${groupId}`;
+  const safeTheme = resolveClassroomTheme(classroomTheme);
+  try {
+    await updateDoc(doc(db, 'groups', groupId), {
+      classroomTheme: safeTheme,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {

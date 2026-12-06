@@ -89,6 +89,27 @@ service cloud.firestore {
         && board.announcement is string && board.announcement.size() <= 300;
     }
 
+    function isValidClassroomTheme(theme) {
+      return theme is string && (
+        theme == 'classic-oak'
+        || theme == 'modern-lecture'
+        || theme == 'cozy-library'
+      );
+    }
+
+    function isValidDeskItem(item) {
+      return item is string && (
+        item == ''
+        || item == 'notebook'
+        || item == 'coffee'
+        || item == 'headphones'
+        || item == 'football'
+        || item == 'plant'
+        || item == 'books'
+        || item == 'trophy'
+      );
+    }
+
     function isValidSchoolGroup(data) {
       return data.keys().hasAll([
           'schoolName', 'batchYear', 'inviteCode', 'adminUid', 'adminName',
@@ -97,7 +118,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'schoolName', 'classroomName', 'batchYear', 'inviteCode', 'adminUid', 'adminName',
-          'isLocked', 'grade10SeatCount', 'grade12SeatCount',
+          'isLocked', 'classroomTheme', 'grade10SeatCount', 'grade12SeatCount',
           'grade10Chalkboard', 'grade12Chalkboard', 'createdAt', 'updatedAt'
         ])
         && data.schoolName is string && data.schoolName.size() >= 2 && data.schoolName.size() <= 100
@@ -107,6 +128,7 @@ service cloud.firestore {
         && isValidId(data.adminUid)
         && data.adminName is string && data.adminName.size() >= 1 && data.adminName.size() <= 80
         && data.isLocked is bool
+        && (!('classroomTheme' in data) || isValidClassroomTheme(data.classroomTheme))
         && data.grade10SeatCount is int && data.grade10SeatCount >= 8 && data.grade10SeatCount <= 80
         && data.grade12SeatCount is int && data.grade12SeatCount >= 8 && data.grade12SeatCount <= 80
         && isValidChalkboard(data.grade10Chalkboard)
@@ -140,7 +162,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'groupId', 'grade', 'seatNumber', 'fullName', 'nickname', 'photoUrl',
           'city', 'country', 'countryFlag', 'profession', 'phone', 'email',
-          'facebookUrl', 'linkedinUrl', 'instagramUrl', 'memoryQuote',
+          'facebookUrl', 'linkedinUrl', 'instagramUrl', 'memoryQuote', 'deskItem',
           'claimedAt', 'createdAt', 'updatedAt'
         ])
         && data.groupId == groupId
@@ -160,6 +182,7 @@ service cloud.firestore {
         && isOptionalString(data, 'linkedinUrl', 200)
         && isOptionalString(data, 'instagramUrl', 200)
         && isOptionalString(data, 'memoryQuote', 100)
+        && (!('deskItem' in data) || isValidDeskItem(data.deskItem))
         && data.claimedAt is string && data.claimedAt.size() >= 4 && data.claimedAt.size() <= 32
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -261,7 +284,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'schoolName', 'classroomName', 'batchYear', 'inviteCode', 'isLocked',
-          'grade10SeatCount', 'grade12SeatCount',
+          'classroomTheme', 'grade10SeatCount', 'grade12SeatCount',
           'grade10Chalkboard', 'grade12Chalkboard', 'updatedAt'
         ]);
 
@@ -293,7 +316,7 @@ service cloud.firestore {
           && incoming().diff(existing()).affectedKeys().hasOnly([
             'fullName', 'nickname', 'photoUrl', 'city', 'country', 'countryFlag',
             'profession', 'phone', 'email', 'facebookUrl', 'linkedinUrl',
-            'instagramUrl', 'memoryQuote', 'updatedAt'
+            'instagramUrl', 'memoryQuote', 'deskItem', 'updatedAt'
           ])
           && (
             isGroupAdmin(groupId)

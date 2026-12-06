@@ -1,7 +1,9 @@
 import {
   ArrowLeft,
+  Check,
   ChevronDown,
   ChevronUp,
+  CloudRain,
   Edit3,
   Eye,
   GraduationCap,
@@ -10,12 +12,17 @@ import {
   Maximize2,
   Minimize2,
   Moon,
+  Music2,
+  Palette,
+  PenTool,
   Plus,
   Search,
   ShieldCheck,
   Sun,
   Sunset,
   UserPlus,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -25,11 +32,34 @@ import {
   HoverTargetInfo,
   LightingMoodId,
 } from '@/src/three/Classroom3DScene';
-import { ClassroomData, SchoolGroupDoc } from '@/src/types/classroom';
+import {
+  AmbienceModeId,
+  ClassroomData,
+  ClassroomThemeId,
+  SchoolGroupDoc,
+} from '@/src/types/classroom';
+import {
+  AMBIENCE_MODES,
+  CLASSROOM_THEMES,
+  getClassroomTheme,
+} from '@/src/utils/classroomCustomization';
+
+const AMBIENCE_ICONS: Record<AmbienceModeId, typeof VolumeX> = {
+  off: VolumeX,
+  rain: CloudRain,
+  chalk: PenTool,
+  campus: Music2,
+};
 
 interface Classroom3DViewProps {
   classroom: ClassroomData;
   activeGroup: SchoolGroupDoc | null;
+  classroomTheme: ClassroomThemeId;
+  onChangeClassroomTheme: (theme: ClassroomThemeId) => void;
+  ambienceMode: AmbienceModeId;
+  onChangeAmbienceMode: (mode: AmbienceModeId) => void;
+  ambienceVolume: number;
+  onChangeAmbienceVolume: (volume: number) => void;
   isAdminMode: boolean;
   canEnableAdmin: boolean;
   onEnableAdminMode: () => void;
@@ -74,6 +104,12 @@ const MOOD_BUTTONS: { id: LightingMoodId; label: string; icon: typeof Sun }[] = 
 export function Classroom3DView({
   classroom,
   activeGroup,
+  classroomTheme,
+  onChangeClassroomTheme,
+  ambienceMode,
+  onChangeAmbienceMode,
+  ambienceVolume,
+  onChangeAmbienceVolume,
   isAdminMode,
   canEnableAdmin,
   onEnableAdminMode,
@@ -102,13 +138,19 @@ export function Classroom3DView({
 }: Classroom3DViewProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<Classroom3DScene | null>(null);
+  const dockRef = useRef<HTMLDivElement | null>(null);
 
   const [activeCamera, setActiveCamera] = useState<CameraPresetId>('overview');
   const [activeMood, setActiveMood] = useState<LightingMoodId>('morning');
   const [dockOpen, setDockOpen] = useState(true);
+  const [openPopover, setOpenPopover] = useState<'theme' | 'audio' | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [hovered, setHovered] = useState<HoverTargetInfo>(null);
   const [webglError, setWebglError] = useState(false);
+
+  const currentThemeDef = getClassroomTheme(classroomTheme);
+  const currentAmbienceDef =
+    AMBIENCE_MODES.find((m) => m.id === ambienceMode) ?? AMBIENCE_MODES[0];
 
   // Keep latest callbacks in ref so Three.js instance never needs to be torn down on state updates
   const latestPropsRef = useRef({
@@ -185,6 +227,7 @@ export function Classroom3DView({
         },
         {
           classroom,
+          classroomTheme,
           searchQuery,
           movingSeatId,
           canModifySeat,
@@ -218,11 +261,24 @@ export function Classroom3DView({
   useEffect(() => {
     sceneRef.current?.syncClassroomData({
       classroom,
+      classroomTheme,
       searchQuery,
       movingSeatId,
       canModifySeat,
     });
-  }, [classroom, searchQuery, movingSeatId, canModifySeat]);
+  }, [classroom, classroomTheme, searchQuery, movingSeatId, canModifySeat]);
+
+  // Close open dock popover when clicking outside the dock
+  useEffect(() => {
+    if (!openPopover) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (dockRef.current && !dockRef.current.contains(e.target as Node)) {
+        setOpenPopover(null);
+      }
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => window.removeEventListener('pointerdown', onPointerDown);
+  }, [openPopover]);
 
   // Keyboard shortcut 'H' to toggle bottom control dock (when not typing in an input)
   useEffect(() => {
@@ -556,10 +612,134 @@ export function Classroom3DView({
 
       {/* Collapsible Bottom Control Dock (compact <= 15% viewport, solid rgba, NO backdrop-filter) */}
       <div
+        ref={dockRef}
         className={`fixed left-1/2 -translate-x-1/2 z-20 flex flex-col items-center max-w-[calc(100%-16px)] ${
           isCompactLandscape ? 'bottom-2' : 'bottom-3.5'
         }`}
       >
+        {/* Dock Popover: Classroom Theme Picker */}
+        {dockOpen && openPopover === 'theme' && (
+          <div
+            className="mb-2 w-72 sm:w-80 rounded-2xl border border-stone-900/15 shadow-xl p-2.5 text-left"
+            style={{ backgroundColor: 'rgba(250, 248, 244, 0.98)' }}
+          >
+            <div className="flex items-center justify-between px-1.5 pb-2 border-b border-stone-200/80">
+              <div className="flex items-center gap-1.5">
+                <Palette className="w-3.5 h-3.5 text-[#1E3A2F]" />
+                <span className="text-xs font-semibold text-stone-900">Classroom Theme</span>
+              </div>
+              <span className="text-[10px] font-medium text-stone-500">
+                {isAdminMode ? 'Saves for everyone' : 'Local preview'}
+              </span>
+            </div>
+            <div className="mt-2 space-y-1">
+              {CLASSROOM_THEMES.map((theme) => {
+                const isSelected = classroomTheme === theme.id;
+                return (
+                  <button
+                    key={theme.id}
+                    type="button"
+                    onClick={() => {
+                      onChangeClassroomTheme(theme.id);
+                      setOpenPopover(null);
+                    }}
+                    className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl border text-left transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#1E3A2F] border-[#1E3A2F] text-amber-50'
+                        : 'bg-white border-stone-200/90 text-stone-800 hover:bg-stone-100/80'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="flex items-center -space-x-1 shrink-0" aria-hidden="true">
+                        {theme.swatches.map((hex) => (
+                          <span
+                            key={hex}
+                            className="w-3.5 h-3.5 rounded-full ring-1 ring-white/80"
+                            style={{ backgroundColor: hex }}
+                          />
+                        ))}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold leading-tight truncate">
+                          {theme.label}
+                        </p>
+                        <p
+                          className={`text-[10px] leading-tight truncate mt-0.5 ${
+                            isSelected ? 'text-emerald-100/85' : 'text-stone-500'
+                          }`}
+                        >
+                          {theme.description}
+                        </p>
+                      </div>
+                    </div>
+                    {isSelected && <Check className="w-3.5 h-3.5 text-amber-200 shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Dock Popover: Procedural Audio Ambience */}
+        {dockOpen && openPopover === 'audio' && (
+          <div
+            className="mb-2 w-72 sm:w-80 rounded-2xl border border-stone-900/15 shadow-xl p-2.5 text-left"
+            style={{ backgroundColor: 'rgba(250, 248, 244, 0.98)' }}
+          >
+            <div className="flex items-center justify-between px-1.5 pb-2 border-b border-stone-200/80">
+              <div className="flex items-center gap-1.5">
+                <Volume2 className="w-3.5 h-3.5 text-[#1E3A2F]" />
+                <span className="text-xs font-semibold text-stone-900">Classroom Ambience</span>
+              </div>
+              <span className="text-[10px] font-medium text-stone-500">Gentle Web Audio</span>
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-1.5">
+              {AMBIENCE_MODES.map((mode) => {
+                const ModeIcon = AMBIENCE_ICONS[mode.id];
+                const isSelected = ambienceMode === mode.id;
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    onClick={() => onChangeAmbienceMode(mode.id)}
+                    title={mode.description}
+                    className={`flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#1E3A2F] border-[#1E3A2F] text-amber-50'
+                        : 'bg-white border-stone-200/90 text-stone-800 hover:bg-stone-100/80'
+                    }`}
+                  >
+                    <ModeIcon
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        isSelected ? 'text-amber-200' : 'text-stone-500'
+                      }`}
+                    />
+                    <span className="text-xs font-medium truncate">{mode.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {ambienceMode !== 'off' && (
+              <div className="mt-2.5 pt-2 border-t border-stone-200/80 px-1 flex items-center gap-2.5">
+                <span className="text-[11px] font-medium text-stone-600 shrink-0">Volume</span>
+                <input
+                  type="range"
+                  min={0.1}
+                  max={1}
+                  step={0.05}
+                  value={ambienceVolume}
+                  onChange={(e) => onChangeAmbienceVolume(Number(e.target.value))}
+                  aria-label="Ambience volume"
+                  className="w-full accent-[#1E3A2F] cursor-pointer"
+                />
+                <span className="text-[10px] font-mono tabular-nums text-stone-500 w-7 text-right">
+                  {Math.round(ambienceVolume * 100)}%
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+
         {!dockOpen ? (
           <button
             type="button"
@@ -626,16 +806,77 @@ export function Classroom3DView({
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
-                    {!isCompactLandscape && <span className="hidden lg:inline">{m.label}</span>}
+                    {!isCompactLandscape && <span className="hidden xl:inline">{m.label}</span>}
                   </button>
                 );
               })}
             </div>
 
+            <div className="w-px h-4 bg-stone-300 shrink-0" />
+
+            {/* Theme & Ambience Quick Triggers */}
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => setOpenPopover((prev) => (prev === 'theme' ? null : 'theme'))}
+                title={`Classroom Theme: ${currentThemeDef.label}`}
+                aria-expanded={openPopover === 'theme'}
+                className={`inline-flex items-center gap-1.5 ${
+                  isCompactLandscape ? 'px-1.5 py-0.5 text-[11px]' : 'px-2 py-1 text-xs'
+                } font-medium rounded-lg border cursor-pointer transition-colors whitespace-nowrap ${
+                  openPopover === 'theme'
+                    ? 'bg-[#1E3A2F] border-[#1E3A2F] text-amber-50'
+                    : 'bg-white border-stone-200 text-stone-700 hover:bg-stone-100'
+                }`}
+              >
+                <span className="flex items-center -space-x-1" aria-hidden="true">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full ring-1 ring-white/80"
+                    style={{ backgroundColor: currentThemeDef.swatches[0] }}
+                  />
+                  <span
+                    className="w-2.5 h-2.5 rounded-full ring-1 ring-white/80"
+                    style={{ backgroundColor: currentThemeDef.swatches[1] }}
+                  />
+                </span>
+                {!isCompactLandscape && (
+                  <span className="hidden md:inline">{currentThemeDef.shortLabel}</span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setOpenPopover((prev) => (prev === 'audio' ? null : 'audio'))}
+                title={`Classroom Ambience: ${currentAmbienceDef.label}`}
+                aria-expanded={openPopover === 'audio'}
+                className={`inline-flex items-center gap-1 ${
+                  isCompactLandscape ? 'px-1.5 py-0.5 text-[11px]' : 'px-2 py-1 text-xs'
+                } font-medium rounded-lg border cursor-pointer transition-colors whitespace-nowrap ${
+                  ambienceMode !== 'off' || openPopover === 'audio'
+                    ? 'bg-[#1E3A2F] border-[#1E3A2F] text-amber-50'
+                    : 'bg-white border-stone-200 text-stone-700 hover:bg-stone-100'
+                }`}
+              >
+                {ambienceMode === 'off' ? (
+                  <VolumeX className="w-3.5 h-3.5" />
+                ) : (
+                  <Volume2 className="w-3.5 h-3.5 text-amber-200" />
+                )}
+                {!isCompactLandscape && (
+                  <span className="hidden md:inline">
+                    {ambienceMode === 'off' ? 'Sound' : currentAmbienceDef.shortLabel}
+                  </span>
+                )}
+              </button>
+            </div>
+
             {/* Collapse Dock Button */}
             <button
               type="button"
-              onClick={() => setDockOpen(false)}
+              onClick={() => {
+                setOpenPopover(null);
+                setDockOpen(false);
+              }}
               title="Hide controls (H)"
               aria-label="Hide controls"
               className="p-1 text-stone-500 hover:text-stone-900 hover:bg-stone-200/70 rounded-lg cursor-pointer shrink-0"
